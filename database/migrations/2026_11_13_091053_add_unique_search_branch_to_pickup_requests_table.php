@@ -1,15 +1,24 @@
-<?php
+﻿<?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MedicineSearchController;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+class AddUniqueSearchBranchToPickupRequestsTable extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('pickup_requests', function (Blueprint $table) {
+            if (Schema::hasColumn('pickup_requests', 'medicine_search_id') && Schema::hasColumn('pickup_requests', 'branch_id')) {
+                $table->unique(['medicine_search_id', 'branch_id'], 'pickup_search_branch_unique');
+            }
+        });
+    }
 
-Route::middleware('auth')->group(function () {
-    Route::post('/medicine-searches', [
-        MedicineSearchController::class,
-        'store'
-    ])->name('medicine-searches.store');
-});
+    public function down(): void
+    {
+        Schema::table('pickup_requests', function (Blueprint $table) {
+            $table->dropUnique('pickup_search_branch_unique');
+        });
+    }
+}
