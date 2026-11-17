@@ -1,20 +1,26 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\MedicineSearchController;
+use App\Http\Controllers\MultiMedicineFinderController;
 
+// Homepage: Module 1
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('module1.finder');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/medicine-searches', [
-        MedicineSearchController::class,
-        'store'
-    ])->name('medicine-searches.store');
-});
+// Module 1: Multi-Medicine Availability Finder
+Route::get('/module1/finder', [
+    MultiMedicineFinderController::class,
+    'index'
+])->name('module1.finder');
 
-// Feature 4: Pharmacy Route Finder
+Route::post('/module1/finder', [
+    MultiMedicineFinderController::class,
+    'search'
+])->name('module1.finder.search');
+
+// Feature 4: Pharmacy Location and Route Finder
 Route::get('/pharmacies/route', function () {
     return view('pharmacy-route-demo');
 })->name('pharmacy-route');

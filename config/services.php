@@ -3,6 +3,12 @@
 
 return [
 
+    /*
+    |--------------------------------------------------------------------------
+    | Third Party Services
+    |--------------------------------------------------------------------------
+    */
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
@@ -24,6 +30,7 @@ return [
         ],
     ],
 
+    // Feature 4: Pharmacy Geocoding
     'nominatim' => [
         'url' => env(
             'NOMINATIM_URL',
@@ -35,6 +42,7 @@ return [
         ),
     ],
 
+    // Feature 4: Driving Route Calculation
     'openrouteservice' => [
         'url' => env(
             'ORS_URL',
