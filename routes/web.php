@@ -24,3 +24,8 @@ Route::post('/module1/finder', [
 Route::get('/pharmacies/route', function () {
     return view('pharmacy-route-demo');
 })->name('pharmacy-route');
+
+// Module 2 Feature 4: Pharmacy Branch Map
+Route::get('/pharmacies/map', function () {
+    return view('pharmacy-map');
+})->name('pharmacy-map');
