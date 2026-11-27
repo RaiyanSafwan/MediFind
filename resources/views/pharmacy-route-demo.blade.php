@@ -113,7 +113,8 @@
 
     <div class="panel">
         <h2>Find a Pharmacy</h2>
-        <p>Select a pharmacy to view its location and estimated route.</p>
+        <p>Select a pharmacy, then set your starting point with
+            <b>Use My Location</b> or by clicking on the map.</p>
 
         <div class="controls">
             <select id="pharmacySelect">
@@ -166,8 +167,11 @@
 <script>
     const map = L.map('map').setView([23.7373, 90.3962], 14);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' +
+            ' | Routes &copy; <a href="https://openrouteservice.org/">openrouteservice.org</a> by HeiGIT'
     }).addTo(map);
 
     let pharmacies = [];
@@ -175,10 +179,9 @@
     let routeLayer = null;
     let originMarker = null;
 
-    let origin = {
-        lat: 23.7373359,
-        lng: 90.3961724
-    };
+    // No default origin: the route is only calculated after the
+    // customer shares their location or clicks on the map.
+    let origin = null;
 
     async function loadPharmacies() {
         try {
@@ -285,31 +288,52 @@
 
         navigator.geolocation.getCurrentPosition(
             position => {
-                origin = {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude
-                };
-
-                if (originMarker) map.removeLayer(originMarker);
-
-                originMarker = L.marker([
-                    origin.lat,
-                    origin.lng
-                ]).addTo(map).bindPopup('Your Location');
-
-                originMarker.openPopup();
+                setOrigin(
+                    position.coords.latitude,
+                    position.coords.longitude,
+                    'Your Location'
+                );
 
                 map.setView([origin.lat, origin.lng], 14);
 
-                setStatus('Your location detected successfully.');
+                setStatus('Your location detected. Click Find Route.');
             },
             () => {
                 setStatus(
-                    'Location permission unavailable. Please select your starting location.'
+                    'Location permission unavailable. Click on the map to choose your starting point.'
                 );
             }
         );
     }
+
+    function setOrigin(lat, lng, label) {
+        origin = { lat: lat, lng: lng };
+
+        if (originMarker) map.removeLayer(originMarker);
+
+        originMarker = L.circleMarker([lat, lng], {
+            radius: 9,
+            color: '#ffffff',
+            weight: 3,
+            fillColor: '#1769d2',
+            fillOpacity: 1
+        }).addTo(map).bindPopup(label);
+
+        originMarker.openPopup();
+    }
+
+    // Customers can also pick their starting point on the map.
+    map.on('click', function (event) {
+        clearRoute();
+
+        setOrigin(
+            event.latlng.lat,
+            event.latlng.lng,
+            'Starting Point'
+        );
+
+        setStatus('Starting point selected. Click Find Route.');
+    });
 
     function clearRoute() {
         if (routeLayer) {
@@ -323,6 +347,13 @@
 
         if (!branch) {
             setStatus('Please select a pharmacy first.');
+            return;
+        }
+
+        if (!origin) {
+            setStatus(
+                'Please click Use My Location or click on the map to set your starting point.'
+            );
             return;
         }
 
@@ -370,9 +401,8 @@
             }
 
         } catch (error) {
-            setStatus(
-                'Unable to connect to the route service. Pharmacy location is still available.'
-            );
+            // Network error: still show the pharmacy and external links.
+            showFallback({});
         }
     }
 
@@ -387,20 +417,32 @@
             showPharmacy(branch);
         }
 
-        if (data.map_url || data.fallback_directions_url) {
-            let links = '';
+        // Use the server links when available, otherwise build them here.
+        const mapUrl = data.map_url || (branch
+            ? 'https://www.openstreetmap.org/?mlat=' + branch.latitude +
+              '&mlon=' + branch.longitude
+            : null);
 
-            if (data.map_url) {
-                links += '<a target="_blank" rel="noopener" href="' +
-                    data.map_url + '">Open Pharmacy Map</a><br>';
-            }
+        const directionsUrl = data.fallback_directions_url ||
+            (branch && origin
+                ? 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=' +
+                  origin.lat + ',' + origin.lng + ';' +
+                  branch.latitude + ',' + branch.longitude
+                : null);
 
-            if (data.fallback_directions_url) {
-                links += '<a target="_blank" rel="noopener" href="' +
-                    data.fallback_directions_url +
-                    '">Open External Directions</a>';
-            }
+        let links = '';
 
+        if (mapUrl) {
+            links += '<a target="_blank" rel="noopener" href="' +
+                escapeHtml(mapUrl) + '">Open Pharmacy Map</a><br>';
+        }
+
+        if (directionsUrl) {
+            links += '<a target="_blank" rel="noopener" href="' +
+                escapeHtml(directionsUrl) + '">Open External Directions</a>';
+        }
+
+        if (links) {
             document.getElementById('mapLinks').innerHTML = links;
         }
     }

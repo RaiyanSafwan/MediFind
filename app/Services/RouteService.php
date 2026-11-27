@@ -25,7 +25,7 @@ class RouteService
             $response = Http::withHeaders([
                 'Authorization' => $apiKey,
                 'Content-Type' => 'application/json',
-            ])->timeout(30)->get(
+            ])->connectTimeout(5)->timeout(10)->get(
                 rtrim(config('services.openrouteservice.url'), '/')
                     . '/v2/directions/driving-car',
                 [

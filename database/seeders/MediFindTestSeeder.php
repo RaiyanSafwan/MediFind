@@ -50,20 +50,44 @@ class MediFindTestSeeder extends Seeder
                 ->where('email', 'owner@medifind.test')
                 ->value('id');
 
-            // 3. Create two approved pharmacies
+            // 3. Create two approved demo pharmacies with one branch each.
+            // Feature 4: coordinates in Dhaka so the map and route finder
+            // have something to show. The first branch is verified, the
+            // second is not (used to demo unverified locations).
+            $demoPharmacies = [
+                1 => [
+                    'name' => 'Nirapod Pharmacy',
+                    'branch' => 'Dhanmondi Branch',
+                    'address' => 'Road 27, Dhanmondi, Dhaka 1209',
+                    'lat' => 23.7465000,
+                    'lng' => 90.3760000,
+                    'verified' => true,
+                ],
+                2 => [
+                    'name' => 'Shushastho Pharmacy',
+                    'branch' => 'Mohakhali Branch',
+                    'address' => 'Mohakhali C/A, Dhaka 1212',
+                    'lat' => 23.7808000,
+                    'lng' => 90.4067000,
+                    'verified' => false,
+                ],
+            ];
+
             $pharmacies = [];
 
-            foreach ([1, 2] as $number) {
+            foreach ($demoPharmacies as $number => $demo) {
 
-                $name = "MediFind Test Pharmacy {$number}";
+                // Keyed by registration number, so running the seeder
+                // again renames old rows instead of adding duplicates.
+                $registrationNumber = "MF-TEST-00{$number}";
 
                 DB::table('pharmacies')->updateOrInsert(
                     [
                         'owner_id' => $ownerId,
-                        'name' => $name,
+                        'registration_number' => $registrationNumber,
                     ],
                     [
-                        'registration_number' => "MF-TEST-00{$number}",
+                        'name' => $demo['name'],
                         'contact_email' => "pharmacy{$number}@medifind.test",
                         'contact_phone' => "0180000000{$number}",
                         'status' => 'approved',
@@ -76,21 +100,24 @@ class MediFindTestSeeder extends Seeder
 
                 $pharmacyId = DB::table('pharmacies')
                     ->where('owner_id', $ownerId)
-                    ->where('name', $name)
+                    ->where('registration_number', $registrationNumber)
                     ->value('id');
 
-                // 4. Create active branches
-                $branchName = "Test Branch {$number}";
-
+                // 4. Create one active branch per pharmacy.
+                // Keyed by pharmacy, so old "Test Branch" rows are renamed.
                 DB::table('pharmacy_branches')->updateOrInsert(
                     [
                         'pharmacy_id' => $pharmacyId,
-                        'name' => $branchName,
                     ],
                     [
-                        'address' => "Test Address {$number}, Dhaka",
+                        'name' => $demo['branch'],
+                        'address' => $demo['address'],
                         'contact_phone' => "0180000000{$number}",
                         'listing_status' => 'active',
+                        'latitude' => $demo['lat'],
+                        'longitude' => $demo['lng'],
+                        'location_source' => 'manual',
+                        'location_verified_at' => $demo['verified'] ? $now : null,
                         'updated_at' => $now,
                         'created_at' => $now,
                     ]
@@ -98,7 +125,6 @@ class MediFindTestSeeder extends Seeder
 
                 $pharmacies[] = DB::table('pharmacy_branches')
                     ->where('pharmacy_id', $pharmacyId)
-                    ->where('name', $branchName)
                     ->value('id');
             }
 
