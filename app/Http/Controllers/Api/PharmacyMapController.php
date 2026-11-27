@@ -29,6 +29,7 @@ class PharmacyMapController extends Controller
                     'pharmacy_name' => $branch->pharmacy->name,
                     'branch_name' => $branch->name,
                     'address' => $branch->address,
+                    'contact_phone' => $branch->contact_phone,
                     'latitude' => (float) $branch->latitude,
                     'longitude' => (float) $branch->longitude,
                     'location_source' => $branch->location_source,

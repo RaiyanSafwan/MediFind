@@ -106,7 +106,8 @@
 
 <header>
     <h1>MediFind</h1>
-    <div>Pharmacy Location & Route Finder</div>
+    <div>Pharmacy Location & Route Finder &middot;
+        <a href="{{ route('pharmacy-map') }}" style="color:#d7f3e8">Pharmacy Map</a></div>
 </header>
 
 <div class="container">
@@ -222,8 +223,14 @@
                 const bounds = L.featureGroup(markers).getBounds();
                 map.fitBounds(bounds, {padding: [40, 40]});
 
-                select.value = pharmacies[0].branch_id;
-                showPharmacy(pharmacies[0]);
+                // Opened from the Pharmacy Map with ?branch=ID:
+                // preselect that branch, otherwise the first one.
+                const requestedId = new URLSearchParams(window.location.search).get('branch');
+                const requested = pharmacies.find(branch => branch.branch_id == requestedId);
+                const initial = requested || pharmacies[0];
+
+                select.value = initial.branch_id;
+                showPharmacy(initial);
             }
 
             setStatus(pharmacies.length + ' pharmacies loaded successfully.');
