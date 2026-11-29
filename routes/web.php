@@ -29,3 +29,6 @@ Route::get('/pharmacies/route', function () {
 Route::get('/pharmacies/map', function () {
     return view('pharmacy-map');
 })->name('pharmacy-map');
+
+// Feature 01: Inventory Alerts Dashboard
+Route::view('/inventory-alerts', 'inventory-alerts')->name('inventory-alerts');
