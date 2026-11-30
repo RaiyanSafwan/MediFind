@@ -10,10 +10,49 @@
         .nav { background: #ffffff; padding: 14px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; }
         .brand { font-size: 22px; font-weight: bold; color: #087f8c; }
         .card { background: #ffffff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
-        .row { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
-        select, input[type="number"] { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-        select { flex: 1; }
+        .row { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+        .search-box { position: relative; flex: 1; }
+        .search-input, input[type="number"] { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        .search-input { width: 100%; }
         input[type="number"] { width: 140px; }
+        .suggestions-panel {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #087f8c;
+            border-radius: 8px;
+            margin-top: 4px;
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 30;
+            box-shadow: 0 8px 20px rgba(23, 32, 51, 0.12);
+        }
+        .suggestion-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: #f0fdfa; }
+        .med-title { font-weight: bold; color: #172033; font-size: 14px; }
+        .med-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .med-type-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .selected-hint { font-size: 12px; color: #087f8c; margin-top: 4px; min-height: 16px; }
         button { padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; font-weight: bold; cursor: pointer; }
         .btn-secondary { background: #ffffff; color: #087f8c; border: 1px solid #087f8c; }
         .btn-primary { background: #087f8c; color: #ffffff; }
@@ -36,7 +75,7 @@
     <div class="card">
         <h2 style="margin-top:0;">Find All Your Medicines</h2>
         <p class="note" style="margin-top:0; margin-bottom:16px;">
-            Enter exact medicine variants/packs and required quantities. Results show single-pharmacy and two-pharmacy coverage, missing items, and reported totals. No substitutions are suggested.
+            Type a medicine name (even with a minor spelling mistake) to pick the matching medicine and type, set quantities, and check availability. No substitutions are suggested.
         </p>
 
         @if ($errors->any())
@@ -49,19 +88,39 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('module1.finder.search') }}">
+        <form id="finder-form" method="POST" action="{{ route('module1.finder.search') }}" autocomplete="off">
             @csrf
             <div id="medicine-rows">
                 @foreach ($items as $idx => $item)
+                    @php
+                        $isSearchSubmit = !empty($result) || $errors->any();
+                        $selectedPackId = $isSearchSubmit ? (int)($item['medicine_pack_id'] ?? 0) : 0;
+                        $matchedPack = $selectedPackId ? $packs->firstWhere('pack_id', $selectedPackId) : null;
+                        $initialDisplay = $matchedPack
+                            ? ($matchedPack->brand_name . ' (' . $matchedPack->generic_name . ') — ' . $matchedPack->strength . ' ' . $matchedPack->dosage_form . ' | ' . $matchedPack->pack_label)
+                            : '';
+                        $initialQty = $isSearchSubmit ? ($item['quantity'] ?? 0) : 0;
+                    @endphp
                     <div class="row medicine-row">
-                        <select name="items[{{ $idx }}][medicine_pack_id]" required>
-                            @foreach ($packs as $pack)
-                                <option value="{{ $pack->pack_id }}" {{ (int)($item['medicine_pack_id'] ?? 0) === (int)$pack->pack_id ? 'selected' : '' }}>
-                                    {{ $pack->brand_name }} ({{ $pack->generic_name }}) — {{ $pack->strength }} {{ $pack->dosage_form }} | {{ $pack->pack_label }} ({{ $pack->manufacturer_name }})
-                                </option>
-                            @endforeach
-                        </select>
-                        <input type="number" name="items[{{ $idx }}][quantity]" min="1" value="{{ $item['quantity'] ?? 10 }}" placeholder="Qty" required>
+                        <div class="search-box">
+                            <input
+                                type="text"
+                                class="search-input"
+                                value="{{ $initialDisplay }}"
+                                placeholder="Type medicine name (e.g. Napa, Fexo, or typo like Npa)..."
+                                autocomplete="off"
+                                oninput="handleSearchInput(this)"
+                                onfocus="handleSearchInput(this)"
+                            >
+                            <input type="hidden" name="items[{{ $idx }}][medicine_pack_id]" class="pack-id-input" value="{{ $selectedPackId ?: '' }}" required>
+                            <div class="suggestions-panel"></div>
+                            <div class="selected-hint">
+                                @if ($matchedPack)
+                                    Selected: {{ $matchedPack->brand_name }} · Type: {{ $matchedPack->dosage_form }} · {{ $matchedPack->pack_label }}
+                                @endif
+                            </div>
+                        </div>
+                        <input type="number" name="items[{{ $idx }}][quantity]" min="0" value="{{ $initialQty }}" placeholder="0" required>
                         <button type="button" class="btn-remove" onclick="removeRow(this)">Remove</button>
                     </div>
                 @endforeach
@@ -159,17 +218,162 @@
     @endif
 </div>
 
+@php
+    $catalogPayload = $packs->map(fn ($p) => [
+        'pack_id' => $p->pack_id,
+        'brand_name' => $p->brand_name,
+        'generic_name' => $p->generic_name,
+        'strength' => $p->strength,
+        'dosage_form' => $p->dosage_form,
+        'pack_label' => $p->pack_label,
+        'manufacturer_name' => $p->manufacturer_name,
+    ])->values();
+@endphp
 <script>
+if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+}
+window.scrollTo(0, 0);
+
 let rowIndex = {{ count($items) }};
-const packOptionsHtml = `@foreach ($packs as $pack)<option value="{{ $pack->pack_id }}">{{ e($pack->brand_name . ' (' . $pack->generic_name . ') — ' . $pack->strength . ' ' . $pack->dosage_form . ' | ' . $pack->pack_label . ' (' . $pack->manufacturer_name . ')') }}</option>@endforeach`;
+const medicinesCatalog = @json($catalogPayload);
+
+function editDistance(a, b) {
+    a = a.toLowerCase();
+    b = b.toLowerCase();
+    const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+    for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+    }
+    return dp[a.length][b.length];
+}
+
+function getSuggestions(query) {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return medicinesCatalog.slice(0, 8);
+
+    return medicinesCatalog
+        .map(item => {
+            const brand = (item.brand_name || '').toLowerCase();
+            const generic = (item.generic_name || '').toLowerCase();
+            const form = (item.dosage_form || '').toLowerCase();
+            const combined = `${brand} ${generic} ${form}`.trim();
+
+            let score = 999;
+            if (brand.startsWith(q) || generic.startsWith(q)) {
+                score = 0;
+            } else if (brand.includes(q) || generic.includes(q) || combined.includes(q)) {
+                score = 1;
+            } else {
+                const distBrand = editDistance(q, brand.slice(0, Math.max(q.length, brand.length)));
+                const distGeneric = editDistance(q, generic.slice(0, Math.max(q.length, generic.length)));
+                const minDist = Math.min(distBrand, distGeneric);
+                if (minDist <= Math.max(2, Math.floor(q.length / 2))) {
+                    score = 2 + minDist;
+                }
+            }
+            return { item, score };
+        })
+        .filter(x => x.score < 999)
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 8)
+        .map(x => x.item);
+}
+
+function handleSearchInput(inputEl) {
+    const box = inputEl.closest('.search-box');
+    const hiddenInput = box.querySelector('.pack-id-input');
+    const panel = box.querySelector('.suggestions-panel');
+
+    hiddenInput.value = '';
+    const matches = getSuggestions(inputEl.value);
+
+    if (matches.length === 0) {
+        panel.innerHTML = `<div class="suggestion-item"><div class="med-sub">No matching medicine found. Try typing another name.</div></div>`;
+        panel.style.display = 'block';
+        return;
+    }
+
+    panel.innerHTML = matches.map(m => {
+        const label = `${m.brand_name} (${m.generic_name}) — ${m.strength} ${m.dosage_form} | ${m.pack_label}`;
+        return `
+            <div class="suggestion-item" onclick="selectSuggestion(this, ${m.pack_id})" data-label="${escapeHtml(label)}" data-brand="${escapeHtml(m.brand_name)}" data-type="${escapeHtml(m.dosage_form)}" data-pack="${escapeHtml(m.pack_label)}">
+                <div>
+                    <div class="med-title">${escapeHtml(m.brand_name)} <span style="font-weight:normal; color:#475569;">(${escapeHtml(m.generic_name)})</span></div>
+                    <div class="med-sub">${escapeHtml(m.strength)} · ${escapeHtml(m.pack_label)} · ${escapeHtml(m.manufacturer_name)}</div>
+                </div>
+                <span class="med-type-badge">${escapeHtml(m.dosage_form)}</span>
+            </div>
+        `;
+    }).join('');
+    panel.style.display = 'block';
+}
+
+function selectSuggestion(el, packId) {
+    const box = el.closest('.search-box');
+    const inputEl = box.querySelector('.search-input');
+    const hiddenInput = box.querySelector('.pack-id-input');
+    const panel = box.querySelector('.suggestions-panel');
+    const hint = box.querySelector('.selected-hint');
+
+    inputEl.value = el.getAttribute('data-label');
+    hiddenInput.value = packId;
+    panel.style.display = 'none';
+    hint.textContent = `Selected: ${el.getAttribute('data-brand')} · Type: ${el.getAttribute('data-type')} · ${el.getAttribute('data-pack')}`;
+}
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('.search-box')) {
+        document.querySelectorAll('.suggestions-panel').forEach(p => p.style.display = 'none');
+    }
+});
+
+document.getElementById('finder-form').addEventListener('submit', function (e) {
+    const rows = document.querySelectorAll('#medicine-rows .medicine-row');
+    for (const row of rows) {
+        const hiddenId = row.querySelector('.pack-id-input').value.trim();
+        const textVal = row.querySelector('.search-input').value.trim();
+        if (!hiddenId) {
+            e.preventDefault();
+            alert(textVal ? 'Please pick a medicine from the suggested list (including its type) before searching.' : 'Please type and select a medicine from the suggestions.');
+            row.querySelector('.search-input').focus();
+            return;
+        }
+    }
+});
 
 function addRow() {
     const container = document.getElementById('medicine-rows');
     const div = document.createElement('div');
     div.className = 'row medicine-row';
     div.innerHTML = `
-        <select name="items[${rowIndex}][medicine_pack_id]" required>${packOptionsHtml}</select>
-        <input type="number" name="items[${rowIndex}][quantity]" min="1" value="10" placeholder="Qty" required>
+        <div class="search-box">
+            <input
+                type="text"
+                class="search-input"
+                placeholder="Type medicine name (e.g. Napa, Fexo, or typo like Npa)..."
+                autocomplete="off"
+                oninput="handleSearchInput(this)"
+                onfocus="handleSearchInput(this)"
+            >
+            <input type="hidden" name="items[${rowIndex}][medicine_pack_id]" class="pack-id-input" value="" required>
+            <div class="suggestions-panel"></div>
+            <div class="selected-hint"></div>
+        </div>
+        <input type="number" name="items[${rowIndex}][quantity]" min="0" value="0" placeholder="0" required>
         <button type="button" class="btn-remove" onclick="removeRow(this)">Remove</button>
     `;
     container.appendChild(div);
