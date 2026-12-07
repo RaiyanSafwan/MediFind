@@ -10,12 +10,6 @@ class Pharmacy extends Model
 {
     protected $table = 'pharmacies';
 
-    /*
-    |--------------------------------------------------------------------------
-    | Mass Assignable Attributes
-    |--------------------------------------------------------------------------
-    */
-
     protected $fillable = [
         'owner_id',
         'name',
@@ -24,24 +18,12 @@ class Pharmacy extends Model
         'contact_phone',
     ];
 
-    /*
-    |--------------------------------------------------------------------------
-    | Attribute Casting
-    |--------------------------------------------------------------------------
-    */
-
     protected function casts(): array
     {
         return [
             'approved_at' => 'datetime',
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
 
     public function owner(): BelongsTo
     {

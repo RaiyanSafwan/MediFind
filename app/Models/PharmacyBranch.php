@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -9,27 +10,18 @@ class PharmacyBranch extends Model
 {
     protected $table = 'pharmacy_branches';
 
-    /*
-    |--------------------------------------------------------------------------
-    | Mass Assignable Attributes
-    |--------------------------------------------------------------------------
-    */
-
     protected $fillable = [
         'pharmacy_id',
         'name',
         'address',
-    	'latitude',
-    	'longitude',
+        'latitude',
+        'longitude',
+        'location_source',
+        'location_verified_at',
         'contact_phone',
         'contact_email',
+        'listing_status',
     ];
-
-    /*
-    |--------------------------------------------------------------------------
-    | Attribute Casting
-    |--------------------------------------------------------------------------
-    */
 
     protected function casts(): array
     {
@@ -39,12 +31,6 @@ class PharmacyBranch extends Model
             'location_verified_at' => 'datetime',
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
 
     public function pharmacy(): BelongsTo
     {

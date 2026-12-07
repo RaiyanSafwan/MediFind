@@ -9,22 +9,11 @@ class BranchStaff extends Model
 {
     protected $table = 'branch_staff';
 
-    /*
-    |--------------------------------------------------------------------------
-    | Mass Assignable Attributes
-    |--------------------------------------------------------------------------
-    */
-
     protected $fillable = [
         'branch_id',
         'user_id',
+        'is_active',
     ];
-
-    /*
-    |--------------------------------------------------------------------------
-    | Attribute Casting
-    |--------------------------------------------------------------------------
-    */
 
     protected function casts(): array
     {
@@ -33,12 +22,6 @@ class BranchStaff extends Model
             'assigned_at' => 'datetime',
         ];
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Relationships
-    |--------------------------------------------------------------------------
-    */
 
     public function branch(): BelongsTo
     {

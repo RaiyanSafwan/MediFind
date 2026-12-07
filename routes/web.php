@@ -2,14 +2,34 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MultiMedicineFinderController;
+use App\Http\Controllers\PharmacyAddressValidationController;
 
-// Homepage: Module 1
+/*
+|--------------------------------------------------------------------------
+| Public Routes
+|--------------------------------------------------------------------------
+*/
+
+// Authentication routes (kept for future integration)
+Route::get('/login', [AuthController::class, 'showLogin'])
+    ->middleware('guest')
+    ->name('login');
+
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('guest')
+    ->name('login.submit');
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->name('logout');
+
+// Home
 Route::get('/', function () {
     return redirect()->route('module1.finder');
 });
 
-// Module 1: Multi-Medicine Availability Finder
+// Module 1 - Multi-Medicine Finder
 Route::get('/module1/finder', [
     MultiMedicineFinderController::class,
     'index'
@@ -20,15 +40,72 @@ Route::post('/module1/finder', [
     'search'
 ])->name('module1.finder.search');
 
-// Feature 4: Pharmacy Location and Route Finder
+// Pharmacy Map and Route
 Route::get('/pharmacies/route', function () {
     return view('pharmacy-route-demo');
 })->name('pharmacy-route');
 
-// Module 2 Feature 4: Pharmacy Branch Map
 Route::get('/pharmacies/map', function () {
     return view('pharmacy-map');
 })->name('pharmacy-map');
 
-// Feature 01: Inventory Alerts Dashboard
-Route::view('/inventory-alerts', 'inventory-alerts')->name('inventory-alerts');
+
+/*
+|--------------------------------------------------------------------------
+| Module 2 - Pharmacy Address Validation
+|--------------------------------------------------------------------------
+| Temporarily accessible without login for local development.
+*/
+
+Route::get('/staff/address-validation', [
+    PharmacyAddressValidationController::class,
+    'index',
+])->name('staff.address-validation');
+
+Route::post('/staff/address-validation/lookup', [
+    PharmacyAddressValidationController::class,
+    'lookup',
+])->middleware('throttle:6,1')
+  ->name('staff.address-validation.lookup');
+
+Route::post('/staff/address-validation/save', [
+    PharmacyAddressValidationController::class,
+    'save',
+])->middleware('throttle:20,1')
+  ->name('staff.address-validation.save');
+
+
+/*
+|--------------------------------------------------------------------------
+| Module 1 - Inventory Alerts
+|--------------------------------------------------------------------------
+| Temporarily public for local development and demonstration.
+*/
+
+Route::get('/inventory-alerts', function () {
+    return view('inventory-alerts');
+})->name('inventory-alerts');
+
+
+/*
+|--------------------------------------------------------------------------
+| Protected Dashboard Routes
+|--------------------------------------------------------------------------
+| Authentication will be fully integrated later.
+*/
+
+Route::middleware('auth')->group(function () {
+
+    Route::middleware('role:admin')->get('/admin/dashboard', function () {
+        return view('dashboard', ['role' => 'Admin']);
+    })->name('admin.dashboard');
+
+    Route::middleware('role:pharmacy_owner')->get('/owner/dashboard', function () {
+        return view('dashboard', ['role' => 'Pharmacy Owner']);
+    })->name('owner.dashboard');
+
+    Route::middleware('role:customer')->get('/customer/dashboard', function () {
+        return view('dashboard', ['role' => 'Customer']);
+    })->name('customer.dashboard');
+
+});
