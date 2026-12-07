@@ -42,22 +42,57 @@
 
         .layout {
             display: grid;
-            grid-template-columns: 340px 1fr;
+            grid-template-columns: 360px 1fr;
             gap: 18px;
         }
 
         #map {
-            height: 560px;
+            height: 600px;
             width: 100%;
             border-radius: 10px;
             z-index: 1;
         }
+
+        .toolbar {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .toolbar input,
+        .toolbar select,
+        .toolbar button {
+            padding: 11px;
+            border-radius: 7px;
+            border: 1px solid #ccd5df;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .toolbar .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+        }
+
+        .toolbar button {
+            background: #126b54;
+            color: white;
+            border: none;
+            cursor: pointer;
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .toolbar button:hover { background: #0d503f; }
 
         #status {
             padding: 12px;
             background: #f0f4f8;
             border-radius: 7px;
             margin-bottom: 12px;
+            font-size: 14px;
         }
 
         .legend {
@@ -78,7 +113,7 @@
             list-style: none;
             margin: 0;
             padding: 0;
-            max-height: 470px;
+            max-height: 430px;
             overflow-y: auto;
         }
 
@@ -101,8 +136,21 @@
         #branchList li.unverified { border-left: 5px solid #d97706; }
         #branchList li.verified { border-left: 5px solid #1f8a4c; }
 
+        #branchList li.empty {
+            cursor: default;
+            border-left: 1px solid #e1e7ee;
+            color: #4b5668;
+        }
+
         .name { font-weight: bold; }
         .address { font-size: 13px; color: #4b5668; margin: 4px 0 8px; }
+
+        .distance {
+            float: right;
+            font-size: 13px;
+            font-weight: bold;
+            color: #126b54;
+        }
 
         .badge {
             display: inline-block;
@@ -124,6 +172,12 @@
             font-size: 13px;
         }
 
+        .popup-verified {
+            margin: 8px 0;
+            font-size: 13px;
+            color: #1f6b3d;
+        }
+
         .popup-links a {
             display: block;
             margin-top: 4px;
@@ -132,9 +186,11 @@
 
         .pin { background: transparent; border: none; }
 
-        @media (max-width: 800px) {
+        a { color: #126b54; }
+
+        @media (max-width: 860px) {
             .layout { grid-template-columns: 1fr; }
-            #map { height: 400px; }
+            #map { height: 420px; }
             #branchList { max-height: none; }
         }
     </style>
@@ -156,7 +212,8 @@
         <h2 style="margin-top:0">Participating Pharmacy Branches</h2>
         <p style="margin-bottom:0">
             Select a branch from the list or the map to see its location
-            and get directions.
+            and get directions. Use <b>Near me</b> to sort branches by
+            distance from you.
         </p>
 
         <div class="legend" aria-label="Map legend">
@@ -167,7 +224,23 @@
 
     <div class="layout">
         <div class="panel">
-            <div id="status">Loading pharmacy branches...</div>
+            <div class="toolbar">
+                <input type="search" id="searchInput"
+                    placeholder="Search pharmacy, branch or area"
+                    aria-label="Search pharmacy, branch or area">
+
+                <div class="row">
+                    <select id="verificationFilter" aria-label="Location status">
+                        <option value="all">All branches</option>
+                        <option value="verified">Verified locations only</option>
+                        <option value="unverified">Not yet verified only</option>
+                    </select>
+
+                    <button type="button" id="nearMeButton">Near me</button>
+                </div>
+            </div>
+
+            <div id="status" role="status">Loading pharmacy branches...</div>
             <ul id="branchList"></ul>
         </div>
 
@@ -193,6 +266,9 @@
 
     let branches = [];
     const markers = {};
+    let selectedId = null;
+    let userLocation = null;
+    let userMarker = null;
 
     // Pin icons: verified = green with a tick, unverified = orange with "!".
     // Shape and symbol differ too, so the status is not shown by colour alone.
@@ -233,6 +309,33 @@
         document.getElementById('status').textContent = message;
     }
 
+    function formatDate(isoDate) {
+        const date = new Date(isoDate);
+
+        if (isNaN(date.getTime())) return null;
+
+        return date.toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
+    // Straight-line (great-circle) distance in km between two points.
+    function distanceKm(lat1, lng1, lat2, lng2) {
+        const toRad = degrees => degrees * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatKm(km) {
+        return km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+    }
+
     function directionLinks(branch) {
         const lat = branch.latitude;
         const lng = branch.longitude;
@@ -244,6 +347,10 @@
         };
     }
 
+    function phoneHtml(phone) {
+        return '<a href="tel:' + escapeHtml(phone) + '">' + escapeHtml(phone) + '</a>';
+    }
+
     function popupHtml(branch) {
         const links = directionLinks(branch);
 
@@ -252,18 +359,21 @@
             '<small>' + escapeHtml(branch.address) + '</small>';
 
         if (branch.contact_phone) {
-            html += '<br><small>Phone: ' + escapeHtml(branch.contact_phone) + '</small>';
+            html += '<br><small>Phone: ' + phoneHtml(branch.contact_phone) + '</small>';
         }
 
         if (branch.verified) {
-            html += '<div><span class="badge verified">&#10003; Location verified</span></div>';
+            const verifiedOn = branch.verified_at ? formatDate(branch.verified_at) : null;
+
+            html += '<div class="popup-verified"><span class="badge verified">&#10003; Location verified</span>' +
+                (verifiedOn ? ' on ' + escapeHtml(verifiedOn) : '') + '</div>';
         } else {
             html += '<div class="popup-warning"><b>&#9888; Location not yet verified.</b> ' +
                 'The pin may be approximate. Please confirm with the pharmacy before visiting.</div>';
         }
 
         html += '<div class="popup-links">' +
-            '<a href="' + escapeHtml(links.routeFinder) + '">Find route in MediFind</a>' +
+            '<a href="' + escapeHtml(links.routeFinder) + '">Route, travel time &amp; distance (MediFind)</a>' +
             '<a target="_blank" rel="noopener" href="' + escapeHtml(links.googleMaps) + '">Directions in Google Maps</a>' +
             '<a target="_blank" rel="noopener" href="' + escapeHtml(links.openStreetMap) + '">View on OpenStreetMap</a>' +
             '</div>';
@@ -271,42 +381,122 @@
         return html;
     }
 
+    function matchesFilters(branch) {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const status = document.getElementById('verificationFilter').value;
+
+        if (status === 'verified' && !branch.verified) return false;
+        if (status === 'unverified' && branch.verified) return false;
+
+        if (query === '') return true;
+
+        return [branch.pharmacy_name, branch.branch_name, branch.address]
+            .some(text => String(text || '').toLowerCase().includes(query));
+    }
+
+    function visibleBranches() {
+        const list = branches.filter(matchesFilters);
+
+        if (userLocation) {
+            return list.sort((a, b) => a.distance - b.distance);
+        }
+
+        // Verified branches first, then by pharmacy name.
+        return list.sort((a, b) =>
+            (Number(b.verified) - Number(a.verified)) ||
+            String(a.pharmacy_name).localeCompare(String(b.pharmacy_name))
+        );
+    }
+
+    // Keep the selected branch in the address bar so the page can be shared.
+    function rememberSelection(branchId) {
+        const url = new URL(window.location.href);
+
+        if (branchId === null) {
+            url.searchParams.delete('branch');
+        } else {
+            url.searchParams.set('branch', branchId);
+        }
+
+        window.history.replaceState(null, '', url);
+    }
+
     function selectBranch(branchId, moveMap) {
         const branch = branches.find(item => item.branch_id === branchId);
         if (!branch) return;
 
-        document.querySelectorAll('#branchList li').forEach(item => {
+        selectedId = branchId;
+
+        document.querySelectorAll('#branchList li[data-id]').forEach(item => {
             item.classList.toggle('selected', Number(item.dataset.id) === branchId);
         });
 
         const marker = markers[branchId];
+
+        if (!map.hasLayer(marker)) {
+            marker.addTo(map);
+        }
 
         if (moveMap) {
             map.setView([branch.latitude, branch.longitude], 16);
         }
 
         marker.openPopup();
+        rememberSelection(branchId);
     }
 
-    function renderList() {
+    function render() {
+        const visible = visibleBranches();
+        const visibleIds = new Set(visible.map(branch => branch.branch_id));
+
+        // Show only the pins that match the search and filter.
+        branches.forEach(branch => {
+            const marker = markers[branch.branch_id];
+            const shouldShow = visibleIds.has(branch.branch_id);
+
+            if (shouldShow && !map.hasLayer(marker)) marker.addTo(map);
+            if (!shouldShow && map.hasLayer(marker)) map.removeLayer(marker);
+        });
+
         const list = document.getElementById('branchList');
         list.innerHTML = '';
 
-        branches.forEach(branch => {
+        if (visible.length === 0) {
+            const empty = document.createElement('li');
+            empty.className = 'empty';
+            empty.textContent = 'No pharmacy branches match your search.';
+            list.appendChild(empty);
+        }
+
+        visible.forEach(branch => {
             const item = document.createElement('li');
             item.dataset.id = branch.branch_id;
             item.tabIndex = 0;
             item.className = branch.verified ? 'verified' : 'unverified';
 
+            if (branch.branch_id === selectedId) {
+                item.classList.add('selected');
+            }
+
             item.innerHTML =
+                (userLocation
+                    ? '<span class="distance">' + formatKm(branch.distance) + '</span>'
+                    : '') +
                 '<div class="name">' + escapeHtml(branch.pharmacy_name) + '</div>' +
                 '<div>' + escapeHtml(branch.branch_name) + '</div>' +
-                '<div class="address">' + escapeHtml(branch.address) + '</div>' +
+                '<div class="address">' + escapeHtml(branch.address) +
+                (branch.contact_phone ? '<br>Phone: ' + phoneHtml(branch.contact_phone) : '') +
+                '</div>' +
                 (branch.verified
                     ? '<span class="badge verified">&#10003; Location verified</span>'
                     : '<span class="badge unverified">&#9888; Location not yet verified</span>');
 
-            item.addEventListener('click', () => selectBranch(branch.branch_id, true));
+            item.addEventListener('click', event => {
+                // Let the phone link work without moving the map.
+                if (event.target.closest('a')) return;
+                selectBranch(branch.branch_id, true);
+            });
+
             item.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -316,6 +506,68 @@
 
             list.appendChild(item);
         });
+
+        const verifiedCount = visible.filter(branch => branch.verified).length;
+        const total = branches.length;
+
+        setStatus(
+            (visible.length === total
+                ? total + ' branches'
+                : 'Showing ' + visible.length + ' of ' + total + ' branches') +
+            ': ' + verifiedCount + ' verified, ' +
+            (visible.length - verifiedCount) + ' not yet verified.' +
+            (userLocation ? ' Sorted by straight-line distance from you.' : '')
+        );
+    }
+
+    function useMyLocation() {
+        if (!navigator.geolocation) {
+            setStatus('Your browser does not support location. You can still search the list.');
+            return;
+        }
+
+        setStatus('Requesting your location...');
+
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                userLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+
+                branches.forEach(branch => {
+                    branch.distance = distanceKm(
+                        userLocation.lat, userLocation.lng,
+                        branch.latitude, branch.longitude
+                    );
+                });
+
+                if (userMarker) map.removeLayer(userMarker);
+
+                userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
+                    radius: 9,
+                    color: '#ffffff',
+                    weight: 3,
+                    fillColor: '#1769d2',
+                    fillOpacity: 1
+                }).addTo(map).bindPopup('Your location');
+
+                render();
+
+                const nearest = visibleBranches()[0];
+
+                if (nearest) {
+                    map.fitBounds(
+                        L.featureGroup([userMarker, markers[nearest.branch_id]]).getBounds(),
+                        { padding: [60, 60], maxZoom: 16 }
+                    );
+                }
+            },
+            () => {
+                setStatus('Location permission unavailable. You can still search the list.');
+            },
+            { enableHighAccuracy: true, timeout: 15000 }
+        );
     }
 
     async function loadBranches() {
@@ -329,11 +581,7 @@
                 throw new Error('Could not load pharmacy branches.');
             }
 
-            // Verified branches first, then by pharmacy name.
-            branches = data.branches.sort((a, b) =>
-                (b.verified - a.verified) ||
-                a.pharmacy_name.localeCompare(b.pharmacy_name)
-            );
+            branches = data.branches;
 
             if (branches.length === 0) {
                 setStatus('No participating pharmacy branches have a location yet.');
@@ -353,22 +601,26 @@
                 markers[branch.branch_id] = marker;
             });
 
-            renderList();
+            render();
 
             const bounds = L.featureGroup(Object.values(markers)).getBounds();
             map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
 
-            const unverified = branches.filter(branch => !branch.verified).length;
-            setStatus(
-                branches.length + ' branches: ' +
-                (branches.length - unverified) + ' verified, ' +
-                unverified + ' not yet verified.'
-            );
+            // Opened with ?branch=ID (for example a shared link).
+            const requestedId = Number(new URLSearchParams(window.location.search).get('branch'));
+
+            if (requestedId && markers[requestedId]) {
+                selectBranch(requestedId, true);
+            }
 
         } catch (error) {
             setStatus('Unable to load pharmacy branches: ' + error.message);
         }
     }
+
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('verificationFilter').addEventListener('change', render);
+    document.getElementById('nearMeButton').addEventListener('click', useMyLocation);
 
     loadBranches();
 </script>
