@@ -1,9 +1,9 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MultiMedicineFinderController;
+use App\Http\Controllers\MedicinePriceComparisonController;
 use App\Http\Controllers\PharmacyAddressValidationController;
 
 /*
@@ -39,6 +39,12 @@ Route::post('/module1/finder', [
     MultiMedicineFinderController::class,
     'search'
 ])->name('module1.finder.search');
+
+// Module 2: Medicine Price & Availability Comparison
+Route::get('/module2/price-comparison', [
+    MedicinePriceComparisonController::class,
+    'index'
+])->name('module2.price-comparison');
 
 // Pharmacy Map and Route
 Route::get('/pharmacies/route', function () {
