@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MultiMedicineFinderController;
 use App\Http\Controllers\MedicinePriceComparisonController;
 use App\Http\Controllers\PharmacyAddressValidationController;
+use App\Http\Controllers\MedicineCatalogController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -45,6 +47,12 @@ Route::get('/module2/price-comparison', [
     MedicinePriceComparisonController::class,
     'index'
 ])->name('module2.price-comparison');
+
+// Module 3: Local Medicine Catalog Search, Intelligent Suggestions & RxNorm Lookup
+Route::get('/module3/catalog', [
+    MedicineCatalogController::class,
+    'index'
+])->name('module3.catalog');
 
 // Pharmacy Map and Route
 Route::get('/pharmacies/route', function () {
@@ -113,5 +121,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:customer')->get('/customer/dashboard', function () {
         return view('dashboard', ['role' => 'Customer']);
     })->name('customer.dashboard');
+
+
 
 });
