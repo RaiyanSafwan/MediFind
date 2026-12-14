@@ -218,32 +218,36 @@
                 <span class="badge-rxnorm" style="margin-left:8px;">Source: NLM RxNorm API</span>
             </h3>
             <div class="alert-disclaimer">
-                <strong>Source Notice:</strong> Results below come from the external <strong>U.S. National Library of Medicine (RxNorm)</strong> terminology service for reference lookup of <em>"{{ $rxNormTerm }}"</em>. RxNorm is <strong>not</strong> a complete Bangladesh drug catalog and must <strong>not</strong> be treated as approved clinical or pharmacy substitution.
+                <strong>Source Notice ({{ $rxNormContext ?? 'RxNorm Lookup' }}):</strong> Results below come from the external <strong>U.S. National Library of Medicine (RxNorm)</strong> terminology service for reference lookup of <em>"{{ $rxNormTerm }}"</em>. RxNorm is <strong>not</strong> a complete Bangladesh drug catalog and must <strong>not</strong> be treated as approved clinical or pharmacy substitution.
             </div>
 
-            @if ($rxNormResult['status'] === 'found')
-                <table>
-                    <thead>
-                        <tr>
-                            <th>RxCUI</th>
-                            <th>RxNorm Concept Name</th>
-                            <th>Term Type (TTY)</th>
-                            <th>Reference Note</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rxNormResult['concepts'] as $concept)
+            @if(($rxNormResult['status'] ?? '') === 'found' && !empty($rxNormResult['concepts']))
+                <div class="table-wrap">
+                    <table>
+                        <thead>
                             <tr>
-                                <td><code>{{ $concept['rxcui'] }}</code></td>
-                                <td><strong>{{ $concept['name'] }}</strong></td>
-                                <td><span class="badge-rxnorm">{{ $concept['tty'] ?: 'CONCEPT' }}</span></td>
-                                <td class="note">{{ $concept['synonym'] ?: 'Standard RxNorm terminology entry' }}</td>
+                                <th>RxCUI</th>
+                                <th>Active Ingredient(s)</th>
+                                <th>Strength</th>
+                                <th>Dosage Form / Pack</th>
+                                <th>Reference Name</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @else
-                <p class="note" style="margin:0;">{{ $rxNormResult['message'] }}</p>
+                        </thead>
+                        <tbody>
+                            @foreach($rxNormResult['concepts'] as $concept)
+                                <tr>
+                                    <td>{{ $concept['rxcui'] }}</td>
+                                    <td><strong>{{ $concept['ingredients'] }}</strong></td>
+                                    <td>{{ $concept['strength'] }}</td>
+                                    <td><span class="badge">{{ $concept['dosage_form'] }}</span></td>
+                                    <td class="muted">{{ $concept['reference_name'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @elseif(!empty($rxNormResult['message']))
+                <p class="muted" style="margin: 0;">{{ $rxNormResult['message'] }}</p>
             @endif
         </div>
     @endif

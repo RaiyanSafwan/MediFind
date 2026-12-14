@@ -151,7 +151,8 @@ class MedicineCatalogSearchService
 
     /**
      * External RxNorm API lookup for supplementary medicine-name terminology.
-     * Clearly separated from local Bangladesh catalog and never treated as substitution.
+     * Displays results only when actual drug concepts are available in RxNorm,
+     * parsed into user-friendly columns without exposing technical TTY codes.
      */
     public function lookupRxNorm(string $term): array
     {
@@ -186,38 +187,19 @@ class MedicineCatalogSearchService
             $concepts = [];
 
             foreach ($groups as $group) {
-                $tty = $group['tty'] ?? '';
+                $tty = strtoupper(trim((string) ($group['tty'] ?? '')));
                 foreach ($group['conceptProperties'] ?? [] as $prop) {
+                    $rawName = trim((string) ($prop['name'] ?? ''));
+                    $rawSynonym = trim((string) ($prop['synonym'] ?? ''));
+                    $parsed = $this->parseRxNormConcept($rawName, $tty, $rawSynonym, $cleanTerm);
+
                     $concepts[] = [
                         'rxcui' => $prop['rxcui'] ?? 'N/A',
-                        'name' => $prop['name'] ?? '',
-                        'synonym' => $prop['synonym'] ?? '',
-                        'tty' => $tty,
+                        'ingredients' => $parsed['ingredients'],
+                        'strength' => $parsed['strength'],
+                        'dosage_form' => $parsed['dosage_form'],
+                        'reference_name' => $parsed['reference_name'],
                     ];
-                }
-            }
-
-            // Fallback to approximateTerm if exact drugs.json returned nothing
-            if (count($concepts) === 0) {
-                $approxResponse = Http::timeout(6)
-                    ->acceptJson()
-                    ->get('https://rxnav.nlm.nih.gov/REST/approximateTerm.json', [
-                        'term' => $cleanTerm,
-                        'maxEntries' => 6,
-                    ]);
-
-                if ($approxResponse->successful()) {
-                    $candidates = $approxResponse->json()['approximateGroup']['candidate'] ?? [];
-                    foreach ($candidates as $cand) {
-                        if (!empty($cand['name'])) {
-                            $concepts[] = [
-                                'rxcui' => $cand['rxcui'] ?? 'N/A',
-                                'name' => $cand['name'],
-                                'synonym' => 'Approximate RxNorm terminology candidate (Score: ' . ($cand['score'] ?? '-') . ')',
-                                'tty' => 'APPROX',
-                            ];
-                        }
-                    }
                 }
             }
 
@@ -227,7 +209,7 @@ class MedicineCatalogSearchService
                 'concepts' => array_slice($concepts, 0, 8),
                 'message' => count($concepts) > 0
                     ? null
-                    : 'No external RxNorm terminology concepts matched "' . $cleanTerm . '".',
+                    : 'No external RxNorm terminology concepts are available for "' . $cleanTerm . '".',
             ];
         } catch (Throwable $e) {
             return [
@@ -237,6 +219,84 @@ class MedicineCatalogSearchService
                 'message' => 'Could not reach external RxNorm API right now. Local catalog results remain available.',
             ];
         }
+    }
+
+    /**
+     * Breaks an RxNorm concept name into user-friendly ingredient, strength,
+     * dosage form/pack, and reference name fields.
+     */
+    private function parseRxNormConcept(string $name, string $tty, string $synonym, string $fallbackTerm): array
+    {
+        $isPack = in_array($tty, ['GPCK', 'BPCK'], true)
+            || str_starts_with($name, '{')
+            || (bool) preg_match('/\bPack\b/i', $name);
+
+        // Extract strengths such as "500 MG", "80 MG", "4 MG/ML", "0.5 MG/ML"
+        preg_match_all('/\b\d+(?:\.\d+)?\s*(?:MCG|MG|G|ML|MEQ|UNIT|UNITS)(?:\s*\/\s*\d*(?:\.\d+)?\s*(?:MCG|MG|G|ML|HR))?\b/i', $name, $strengthMatches);
+        $strengths = [];
+        foreach ($strengthMatches[0] ?? [] as $s) {
+            $normalizedStrength = preg_replace('/\s+/', ' ', strtoupper(trim($s)));
+            if (!in_array($normalizedStrength, $strengths, true)) {
+                $strengths[] = $normalizedStrength;
+            }
+        }
+        $strengthText = count($strengths) > 0
+            ? implode(' / ', array_slice($strengths, 0, 4))
+            : '—';
+
+        // Extract common dosage forms
+        preg_match_all('/\b(?:Oral\s+)?(?:Tablet|Capsule|Suspension|Solution|Syrup|Injection|Cream|Ointment|Gel|Drops|Spray|Inhaler|Patch|Powder|Chewable\s+Tablet|Extended\s+Release\s+Tablet)\b/i', $name, $formMatches);
+        $forms = [];
+        foreach ($formMatches[0] ?? [] as $f) {
+            $normalizedForm = ucwords(strtolower(preg_replace('/\s+/', ' ', trim($f))));
+            if (!in_array($normalizedForm, $forms, true)) {
+                $forms[] = $normalizedForm;
+            }
+        }
+
+        if ($isPack) {
+            $dosageFormText = count($forms) > 0
+                ? 'Multi-Item Pack (' . implode(', ', array_slice($forms, 0, 2)) . ')'
+                : 'Multi-Item / Combo Pack';
+        } else {
+            $dosageFormText = count($forms) > 0
+                ? implode(', ', array_slice($forms, 0, 2))
+                : 'Standard Formulation';
+        }
+
+        // Extract ingredient words/phrases before numbers or brackets
+        $cleanedForIngredients = preg_replace('/\[[^\]]*\]/', ' ', $name);
+        $cleanedForIngredients = preg_replace('/[{}()\/]/', ' ', (string) $cleanedForIngredients);
+        $cleanedForIngredients = preg_replace('/\b\d+(?:\.\d+)?\s*(?:MCG|MG|G|ML|MEQ|UNIT|UNITS|DAYTIME|NIGHTTIME)\b/i', ' ', (string) $cleanedForIngredients);
+        $cleanedForIngredients = preg_replace('/\b(?:Oral|Tablet|Capsule|Suspension|Solution|Syrup|Injection|Cream|Ointment|Gel|Drops|Spray|Inhaler|Patch|Powder|Chewable|Extended|Release|Pack|Kit)\b/i', ' ', (string) $cleanedForIngredients);
+
+        preg_match_all('/\b[a-zA-Z][a-zA-Z\-]{2,}\b/', (string) $cleanedForIngredients, $wordMatches);
+        $ingredients = [];
+        foreach ($wordMatches[0] ?? [] as $w) {
+            $lower = strtolower($w);
+            if (in_array($lower, ['and', 'with', 'per', 'for', 'the'], true)) {
+                continue;
+            }
+            $formattedWord = ucfirst($lower);
+            if (!in_array($formattedWord, $ingredients, true)) {
+                $ingredients[] = $formattedWord;
+            }
+        }
+
+        $ingredientsText = count($ingredients) > 0
+            ? implode(', ', array_slice($ingredients, 0, 4))
+            : ucfirst(trim($fallbackTerm));
+
+        $referenceName = $synonym !== ''
+            ? $synonym
+            : ($name !== '' ? $name : '—');
+
+        return [
+            'ingredients' => $ingredientsText,
+            'strength' => $strengthText,
+            'dosage_form' => $dosageFormText,
+            'reference_name' => $referenceName,
+        ];
     }
 
     private function bestWordDistance(string $query, string $target): int
