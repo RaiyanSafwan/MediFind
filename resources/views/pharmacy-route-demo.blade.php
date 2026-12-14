@@ -194,7 +194,8 @@
 <header>
     <h1>MediFind</h1>
     <div>Pharmacy Location &amp; Route Finder &middot;
-        <a href="{{ route('pharmacy-map') }}">Pharmacy Map</a></div>
+        <a href="{{ route('pharmacy-map') }}">Pharmacy Map</a> &middot;
+        <a href="{{ route('directory.index') }}">Pharmacy Directory</a></div>
 </header>
 
 <div class="container">
