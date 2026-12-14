@@ -6,6 +6,9 @@ use App\Http\Controllers\MultiMedicineFinderController;
 use App\Http\Controllers\MedicinePriceComparisonController;
 use App\Http\Controllers\PharmacyAddressValidationController;
 use App\Http\Controllers\MedicineCatalogController;
+use App\Http\Controllers\PharmacyDirectoryController;
+use App\Http\Controllers\MedicineAvailabilityController;
+use App\Http\Controllers\StockFreshnessSettingsController;
 
 
 /*
@@ -62,6 +65,22 @@ Route::get('/pharmacies/route', function () {
 Route::get('/pharmacies/map', function () {
     return view('pharmacy-map');
 })->name('pharmacy-map');
+
+// Module 3: Pharmacy Directory and Medicine Availability Filters
+Route::get('/pharmacies', [
+    PharmacyDirectoryController::class,
+    'index'
+])->name('directory.index');
+
+Route::get('/pharmacies/{branch}', [
+    PharmacyDirectoryController::class,
+    'show'
+])->whereNumber('branch')->name('directory.show');
+
+Route::get('/medicines/availability', [
+    MedicineAvailabilityController::class,
+    'index'
+])->name('availability.index');
 
 
 /*
@@ -123,5 +142,26 @@ Route::middleware('auth')->group(function () {
     })->name('customer.dashboard');
 
 
+
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| Module 3 - Stock Freshness Settings (Admin)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
+
+    Route::get('/stock-freshness', [
+        StockFreshnessSettingsController::class,
+        'edit'
+    ])->name('admin.stock-freshness.edit');
+
+    Route::put('/stock-freshness', [
+        StockFreshnessSettingsController::class,
+        'update'
+    ])->name('admin.stock-freshness.update');
 
 });
