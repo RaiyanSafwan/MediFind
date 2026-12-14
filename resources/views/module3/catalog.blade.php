@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediFind — Module 3: Medicine Catalog & RxNorm Lookup</title>
+    <title>MediFind - Module 3: Medicine Catalog & RxNorm Lookup</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f5f8fa; color: #172033; margin: 0; padding: 24px; }
-        .container { max-width: 1140px; margin: 0 auto; }
+        body { font-family: Arial, sans-serif; background: #f4f7f6; color: #0f172a; margin: 0; padding: 0; }
+        .container { max-width: 1180px; margin: 0 auto; padding: 0 24px 36px; max-width: 1140px; margin: 0 auto; }
         .nav { background: #ffffff; padding: 14px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; gap: 12px; flex-wrap: wrap; }
-        .brand { font-size: 22px; font-weight: bold; color: #087f8c; }
-        .nav-links a { margin-left: 14px; text-decoration: none; color: #087f8c; font-weight: bold; font-size: 14px; }
+        .brand { font-size: 22px; font-weight: bold; color: #0f6b4a; }
+        .nav-links a { margin-left: 14px; text-decoration: none; color: #0f6b4a; font-weight: bold; font-size: 14px; }
         .card { background: #ffffff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
         .filter-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
         .search-box { position: relative; flex: 1; min-width: 300px; }
@@ -17,7 +17,7 @@
         .search-input { width: 100%; }
         select { min-width: 180px; }
         button { padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; font-weight: bold; cursor: pointer; }
-        .btn-primary { background: #087f8c; color: #ffffff; }
+        .btn-primary { background: #0f6b4a; color: #ffffff; }
         .btn-secondary { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; text-decoration: none; display: inline-block; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; }
         .note { font-size: 13px; color: #64748b; margin-top: 6px; }
         .badge-form { display: inline-block; background: #e0f2fe; color: #0369a1; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: bold; }
@@ -30,7 +30,7 @@
         th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; font-size: 14px; vertical-align: top; }
         th { background: #f8fafc; color: #334155; font-size: 13px; }
         .pack-chip { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 9px; border-radius: 6px; font-size: 12px; margin: 2px 4px 2px 0; text-decoration: none; color: #0f172a; }
-        .pack-chip:hover { border-color: #087f8c; color: #087f8c; }
+        .pack-chip:hover { border-color: #0f6b4a; color: #0f6b4a; }
         .suggestions-panel {
             display: none;
             position: absolute;
@@ -38,7 +38,7 @@
             left: 0;
             right: 0;
             background: #ffffff;
-            border: 1px solid #087f8c;
+            border: 1px solid #0f6b4a;
             border-radius: 8px;
             margin-top: 4px;
             max-height: 260px;
@@ -52,16 +52,60 @@
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="nav">
-        <div class="brand">+MediFind</div>
-        <div>Module 3 — Medicine Catalog Search & RxNorm Terminology (Raiyan · 23101545)</div>
-        <div class="nav-links">
-            <a href="{{ route('module1.finder') }}">Module 1 Finder</a>
-            <a href="{{ route('module2.price-comparison') }}">Module 2 Comparison</a>
-            <a href="{{ route('module3.catalog') }}">Module 3 Catalog</a>
-        </div>
+<style>
+    .site-topbar {
+        background: #0f6b4a;
+        color: #ffffff;
+        width: 100%;
+        box-shadow: 0 2px 8px rgba(15, 107, 74, 0.16);
+        margin-bottom: 24px;
+    }
+    .site-topbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+    .site-nav-links {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-left: auto;
+    }
+    .site-nav-links a {
+        color: #ecfdf5;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 6px 2px;
+        border-bottom: 2px solid transparent;
+    }
+    .site-nav-links a:hover {
+        color: #ffffff;
+        border-bottom-color: #a7f3d0;
+    }
+</style>
+<header class="site-topbar">
+    <div class="site-topbar-inner">
+        @include('partials.brand-logo')
+        <nav class="site-nav-links" aria-label="Primary Navigation">
+            <a href="{{ route('module1.finder') }}">Medicine Finder</a>
+            <a href="{{ route('module2.price-comparison') }}">Comparison</a>
+            <a href="{{ route('module3.catalog') }}">Medicine Catalog</a>
+            <a href="{{ route('directory.index') }}">Pharmacies</a>
+            <a href="{{ route('availability.index') }}">Availability</a>
+            <a href="{{ route('pharmacy-map') }}">Map</a>
+            <a href="{{ route('pharmacy-route') }}">Route</a>
+        </nav>
     </div>
+</header>
+<div class="container">
+    
 
     <div class="card">
         <h2 style="margin-top:0;">Local Medicine Catalog Search & Intelligent Suggestions</h2>
@@ -100,7 +144,7 @@
     </div>
 
     @if ($selectedMedicine)
-        <div class="card" style="border-left: 4px solid #087f8c;">
+        <div class="card" style="border-left: 4px solid #0f6b4a;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
                 <div>
                     <h3 style="margin:0;">
@@ -122,7 +166,7 @@
                 <div style="margin-top:6px;">
                     @forelse ($selectedMedicine->packs as $pack)
                         <a class="pack-chip" href="{{ route('module2.price-comparison', ['medicine_pack_id' => $pack->id]) }}">
-                            {{ $pack->pack_label }} ({{ $pack->pack_quantity }} {{ $pack->unit_name }}) → Compare Prices
+                            {{ $pack->pack_label }} ({{ $pack->pack_quantity }} {{ $pack->unit_name }}) â†’ Compare Prices
                         </a>
                     @empty
                         <span class="note">No active pack configurations listed for this variant.</span>
@@ -132,11 +176,11 @@
 
             @if ($relatedVariantsSameGeneric->count() > 0)
                 <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
-                    <span class="note"><strong>Other distinct variants sharing generic "{{ $selectedMedicine->generic_name }}" (shown separately — not auto-substituted):</strong></span>
+                    <span class="note"><strong>Other distinct variants sharing generic "{{ $selectedMedicine->generic_name }}" (shown separately - not auto-substituted):</strong></span>
                     <div style="margin-top:6px;">
                         @foreach ($relatedVariantsSameGeneric as $rel)
                             <a class="pack-chip" href="{{ route('module3.catalog', ['q' => $query, 'dosage_form' => $dosageForm, 'medicine_id' => $rel->medicine_id]) }}">
-                                {{ $rel->brand_name }} — {{ $rel->strength }} {{ $rel->dosage_form }} ({{ $rel->manufacturer_name }})
+                                {{ $rel->brand_name }} - {{ $rel->strength }} {{ $rel->dosage_form }} ({{ $rel->manufacturer_name }})
                             </a>
                         @endforeach
                     </div>
@@ -153,7 +197,7 @@
 
         @if ($searchResult['has_typo_fallback'])
             <div class="alert-typo">
-                No exact match was found for <strong>"{{ $searchResult['query'] }}"</strong>. Showing closest local catalog suggestions below — please select the intended variant manually (no automatic substitution is applied).
+                No exact match was found for <strong>"{{ $searchResult['query'] }}"</strong>. Showing closest local catalog suggestions below - please select the intended variant manually (no automatic substitution is applied).
             </div>
         @endif
 
@@ -186,7 +230,7 @@
                             @forelse ($med->packs as $pack)
                                 <span class="pack-chip" style="cursor:default;">{{ $pack->pack_label }}</span>
                             @empty
-                                <span class="note">—</span>
+                                <span class="note">-</span>
                             @endforelse
                         </td>
                         <td>
@@ -334,7 +378,7 @@ function renderLiveSuggestions() {
         .slice(0, 7);
 
     if (matches.length === 0) {
-        panel.innerHTML = `<div class="suggestion-item"><span class="note">No local catalog suggestion — press "Search Catalog" to check external RxNorm terminology.</span></div>`;
+        panel.innerHTML = `<div class="suggestion-item"><span class="note">No local catalog suggestion - press "Search Catalog" to check external RxNorm terminology.</span></div>`;
         panel.style.display = 'block';
         return;
     }
@@ -373,3 +417,6 @@ document.addEventListener('click', function (e) {
 </script>
 </body>
 </html>
+
+
+

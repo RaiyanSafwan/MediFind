@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediFind — Module 2: Medicine Price & Availability Comparison</title>
+    <title>MediFind - Module 2: Medicine Price & Availability Comparison</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f5f8fa; color: #172033; margin: 0; padding: 24px; }
-        .container { max-width: 1140px; margin: 0 auto; }
+        body { font-family: Arial, sans-serif; background: #f4f7f6; color: #0f172a; margin: 0; padding: 0; }
+        .container { max-width: 1180px; margin: 0 auto; padding: 0 24px 36px; max-width: 1140px; margin: 0 auto; }
         .nav { background: #ffffff; padding: 14px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; gap: 12px; flex-wrap: wrap; }
-        .brand { font-size: 22px; font-weight: bold; color: #087f8c; }
-        .nav-links a { margin-left: 14px; text-decoration: none; color: #087f8c; font-weight: bold; font-size: 14px; }
+        .brand { font-size: 22px; font-weight: bold; color: #0f6b4a; }
+        .nav-links a { margin-left: 14px; text-decoration: none; color: #0f6b4a; font-weight: bold; font-size: 14px; }
         .card { background: #ffffff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
         .filter-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
         .search-box { position: relative; flex: 1; min-width: 300px; }
@@ -23,7 +23,7 @@
             left: 0;
             right: 0;
             background: #ffffff;
-            border: 1px solid #087f8c;
+            border: 1px solid #0f6b4a;
             border-radius: 8px;
             margin-top: 4px;
             max-height: 250px;
@@ -46,7 +46,7 @@
         .med-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
         .med-type-badge { background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; }
         button { padding: 10px 16px; border-radius: 8px; border: none; font-size: 14px; font-weight: bold; cursor: pointer; }
-        .btn-primary { background: #087f8c; color: #ffffff; }
+        .btn-primary { background: #0f6b4a; color: #ffffff; }
         .note { font-size: 13px; color: #64748b; margin-top: 8px; }
         .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
         .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
@@ -59,19 +59,64 @@
         .badge-out { display: inline-block; background: #fee2e2; color: #991b1b; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: bold; }
         .badge-best { display: inline-block; background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: bold; margin-left: 6px; }
         .pack-pill { display: inline-block; background: #f1f5f9; color: #0f172a; padding: 5px 10px; border-radius: 8px; text-decoration: none; font-size: 12px; margin-right: 6px; margin-top: 6px; border: 1px solid #cbd5e1; }
-        .pack-pill:hover { border-color: #087f8c; color: #087f8c; }
+        .pack-pill:hover { border-color: #0f6b4a; color: #0f6b4a; }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="nav">
-        <div class="brand">+MediFind</div>
-        <div>Module 2 — Medicine Price & Availability Comparison (Raiyan · 23101545)</div>
-        <div class="nav-links">
-            <a href="{{ route('module1.finder') }}">Module 1 Finder</a>
-            <a href="{{ route('module2.price-comparison') }}">Module 2 Comparison</a>
-        </div>
+<style>
+    .site-topbar {
+        background: #0f6b4a;
+        color: #ffffff;
+        width: 100%;
+        box-shadow: 0 2px 8px rgba(15, 107, 74, 0.16);
+        margin-bottom: 24px;
+    }
+    .site-topbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+    .site-nav-links {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-left: auto;
+    }
+    .site-nav-links a {
+        color: #ecfdf5;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 6px 2px;
+        border-bottom: 2px solid transparent;
+    }
+    .site-nav-links a:hover {
+        color: #ffffff;
+        border-bottom-color: #a7f3d0;
+    }
+</style>
+<header class="site-topbar">
+    <div class="site-topbar-inner">
+        @include('partials.brand-logo')
+        <nav class="site-nav-links" aria-label="Primary Navigation">
+            <a href="{{ route('module1.finder') }}">Medicine Finder</a>
+            <a href="{{ route('module2.price-comparison') }}">Comparison</a>
+            <a href="{{ route('module3.catalog') }}">Medicine Catalog</a>
+            <a href="{{ route('directory.index') }}">Pharmacies</a>
+            <a href="{{ route('availability.index') }}">Availability</a>
+            <a href="{{ route('pharmacy-map') }}">Map</a>
+            <a href="{{ route('pharmacy-route') }}">Route</a>
+        </nav>
     </div>
+</header>
+<div class="container">
+    
 
     <div class="card">
         <h2 style="margin-top:0;">Compare Medicine Prices & Availability Across Pharmacies</h2>
@@ -82,7 +127,7 @@
         @php
             $matchedPack = $selectedPack;
             $initialText = $matchedPack
-                ? ($matchedPack->brand_name . ' (' . $matchedPack->generic_name . ') — ' . $matchedPack->strength . ' ' . $matchedPack->dosage_form . ' | ' . $matchedPack->pack_label)
+                ? ($matchedPack->brand_name . ' (' . $matchedPack->generic_name . ') - ' . $matchedPack->strength . ' ' . $matchedPack->dosage_form . ' | ' . $matchedPack->pack_label)
                 : '';
         @endphp
 
@@ -174,7 +219,7 @@
                     @forelse ($comparisons as $row)
                         <tr>
                             <td>
-                                <strong>{{ $row['pharmacy_name'] ? $row['pharmacy_name'] . ' — ' : '' }}{{ $row['branch_name'] }}</strong>
+                                <strong>{{ $row['pharmacy_name'] ? $row['pharmacy_name'] . ' - ' : '' }}{{ $row['branch_name'] }}</strong>
                                 @if ($row['is_available'] && !is_null($summary['lowest_price']) && (float) $row['pack_price'] === (float) $summary['lowest_price'])
                                     <span class="badge-best">Lowest Price</span>
                                 @endif
@@ -312,7 +357,7 @@ function handlePackSearch() {
     }
 
     panel.innerHTML = matches.map(m => {
-        const label = `${m.brand_name} (${m.generic_name}) — ${m.strength} ${m.dosage_form} | ${m.pack_label}`;
+        const label = `${m.brand_name} (${m.generic_name}) - ${m.strength} ${m.dosage_form} | ${m.pack_label}`;
         return `
             <div class="suggestion-item" onclick="choosePack(${m.pack_id}, '${escapeJs(label)}')">
                 <div>
@@ -361,3 +406,6 @@ document.getElementById('compare-form').addEventListener('submit', function (e) 
 </script>
 </body>
 </html>
+
+
+
