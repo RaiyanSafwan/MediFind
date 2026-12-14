@@ -38,9 +38,18 @@ class MedicineCatalogController extends Controller
                 ->values()
             : collect();
 
-        $rxNormTerm = trim($query) !== ''
-            ? $query
-            : ($selectedMedicine->generic_name ?? '');
+        $topLocalMatch = $searchResult['matches']->first()['medicine'] ?? null;
+
+        if ($selectedMedicine) {
+            $rxNormTerm = $selectedMedicine->generic_name;
+            $rxNormContext = 'Generic terminology for ' . $selectedMedicine->brand_name . ' (' . $selectedMedicine->generic_name . ')';
+        } elseif ($topLocalMatch && trim($query) !== '') {
+            $rxNormTerm = $topLocalMatch->generic_name;
+            $rxNormContext = 'Generic terminology for matched local medicine "' . $topLocalMatch->brand_name . '" (' . $topLocalMatch->generic_name . ')';
+        } else {
+            $rxNormTerm = trim($query);
+            $rxNormContext = 'Supplementary lookup for "' . trim($query) . '"';
+        }
 
         $rxNormResult = ($runRxNorm || $selectedMedicine)
             ? $catalogService->lookupRxNorm($rxNormTerm)
@@ -60,6 +69,7 @@ class MedicineCatalogController extends Controller
             'relatedVariantsSameGeneric' => $relatedVariantsSameGeneric,
             'rxNormResult' => $rxNormResult,
             'rxNormTerm' => $rxNormTerm,
+            'rxNormContext' => $rxNormContext,
             'allVariants' => $allVariants,
         ]);
     }
