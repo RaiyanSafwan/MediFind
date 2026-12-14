@@ -5,18 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventory Alerts | MediFind</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 
     <style>
         :root {
-            --mf-teal: #087f8c;
-            --mf-teal-dark: #066873;
-            --mf-ink: #0f172a;
-            --mf-text: #334155;
-            --mf-muted: #64748b;
-            --mf-line: #e2e8f0;
-            --mf-bg: #f5f8fa;
-            --mf-white: #ffffff;
+            --ink: #10312c;
+            --text: #2d4a44;
+            --muted: #55706a;
+            --line: #d9e5e2;
+            --bg: #f3f7f6;
+            --pri: #0f8a74;
+            --pri-dark: #0b5e4f;
+            --soft: #e8f6f2;
+            --err: #b3261e;
         }
 
         * { box-sizing: border-box; }
@@ -24,25 +27,25 @@
         body {
             margin: 0;
             min-height: 100vh;
-            background: var(--mf-bg);
-            color: var(--mf-ink);
-            font-family: Inter, Arial, sans-serif;
-            font-size: 14px;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Figtree, "Segoe UI", system-ui, sans-serif;
+            font-size: 15px;
         }
 
-        button, input { font: inherit; }
+        button, input, select { font: inherit; }
 
+        /* ---------- Navbar ---------- */
         .mf-navbar {
-            height: 80px;
+            height: 68px;
             background: #fff;
-            border-bottom: 1px solid var(--mf-line);
+            border-bottom: 1px solid var(--line);
         }
 
         .mf-navbar-inner {
-            max-width: 1200px;
+            max-width: 1180px;
             height: 100%;
             margin: 0 auto;
-            padding: 0 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -50,301 +53,276 @@
         }
 
         .mf-brand {
-            color: var(--mf-teal);
-            font-size: 23px;
-            font-weight: 800;
-            letter-spacing: -.6px;
-            text-decoration: none;
-            white-space: nowrap;
-        }
-
-        .mf-nav-links {
             display: flex;
             align-items: center;
-            gap: 32px;
-        }
-
-        .mf-nav-links a {
-            color: var(--mf-text);
+            gap: 10px;
+            color: var(--pri-dark);
+            font-size: 21px;
+            font-weight: 800;
             text-decoration: none;
-            font-size: 14px;
-            font-weight: 500;
             white-space: nowrap;
         }
 
-        .mf-nav-links a.active {
-            color: var(--mf-teal);
-            font-weight: 700;
+        .mf-brand-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: var(--pri);
+            display: grid;
+            place-items: center;
         }
 
-        .mf-nav-links a:hover { color: var(--mf-teal); }
+        .mf-nav-links { display: flex; align-items: center; gap: 28px; }
+
+        .mf-nav-links a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .mf-nav-links a:hover { color: var(--pri-dark); }
+
+        .mf-nav-links a.active {
+            color: var(--pri-dark);
+            border-bottom: 2px solid var(--pri);
+            padding-bottom: 4px;
+        }
 
         .mf-user-avatar {
-            width: 34px;
-            height: 34px;
-            flex: 0 0 34px;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
             border-radius: 50%;
             display: grid;
             place-items: center;
-            background: #e6f4f4;
-            color: var(--mf-teal);
-            font-size: 12px;
-            font-weight: 700;
+            background: var(--soft);
+            color: var(--pri-dark);
+            font-size: 13px;
+            font-weight: 800;
         }
 
+        /* ---------- Layout ---------- */
         .mf-container {
-            width: min(1200px, calc(100% - 48px));
+            width: min(1180px, calc(100% - 64px));
             margin: 0 auto;
-            padding: 24px 0 42px;
+            padding: 36px 0 48px;
         }
 
         .mf-page-header {
-            min-height: 76px;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: space-between;
             gap: 20px;
-            margin-bottom: 18px;
+            margin-bottom: 26px;
         }
 
         .mf-page-title {
             margin: 0 0 6px;
-            color: var(--mf-ink);
-            font-size: 28px;
-            line-height: 1.2;
-            font-weight: 750;
-            letter-spacing: -.55px;
+            font-size: 34px;
+            line-height: 1.15;
+            font-weight: 800;
+            letter-spacing: -.5px;
         }
 
-        .mf-page-subtitle {
-            margin: 0;
-            color: var(--mf-muted);
-            font-size: 14px;
-        }
+        .mf-page-subtitle { margin: 0; color: var(--muted); font-size: 16px; }
 
         .mf-outline-button {
-            min-height: 42px;
+            min-height: 46px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 9px;
-            padding: 0 17px;
-            border: 1px solid var(--mf-teal);
-            border-radius: 8px;
+            padding: 0 20px;
+            border: 1.5px solid #bcd6d0;
+            border-radius: 12px;
             background: #fff;
-            color: var(--mf-teal);
-            font-weight: 650;
+            color: var(--pri-dark);
+            font-size: 15px;
+            font-weight: 700;
             cursor: pointer;
             white-space: nowrap;
         }
 
-        .mf-outline-button:hover {
-            background: #eaf6f7;
-            border-color: var(--mf-teal-dark);
-            color: var(--mf-teal-dark);
-        }
+        .mf-outline-button:hover { background: var(--soft); border-color: var(--pri); }
 
+        /* ---------- Summary ---------- */
         .mf-summary-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 18px;
+            margin-bottom: 26px;
         }
 
         .mf-summary-card {
-            min-height: 88px;
-            padding: 16px 18px;
+            padding: 20px 24px;
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 16px;
             background: #fff;
-            border: 1px solid var(--mf-line);
-            border-radius: 10px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
         }
 
         .mf-summary-icon {
-            width: 42px;
-            height: 42px;
-            flex: 0 0 42px;
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
             display: grid;
             place-items: center;
-            border-radius: 10px;
-            font-size: 21px;
-            font-weight: 700;
+            border-radius: 12px;
         }
 
-        .mf-summary-icon.low { background: #fef3c7; color: #b45309; }
-        .mf-summary-icon.expiry { background: #fee2e2; color: #b91c1c; }
-        .mf-summary-icon.total { background: #e6f4f4; color: var(--mf-teal); }
+        .mf-summary-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .mf-summary-icon.low { background: #fff3d6; color: #7a4e00; }
+        .mf-summary-icon.expiry { background: #fbe3e0; color: #9c1f17; }
+        .mf-summary-icon.total { background: var(--soft); color: var(--pri-dark); }
 
         .mf-summary-number {
-            color: var(--mf-ink);
-            font-size: 25px;
+            font-size: 34px;
             line-height: 1.1;
-            font-weight: 750;
+            font-weight: 800;
+            color: var(--pri-dark);
             font-variant-numeric: tabular-nums;
         }
 
-        .mf-summary-label {
-            margin-top: 5px;
-            color: var(--mf-muted);
-            font-size: 13px;
-        }
+        .mf-summary-label { margin-top: 4px; color: var(--muted); font-size: 14px; font-weight: 600; }
 
-        .mf-tabs {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
+        /* ---------- Tabs ---------- */
+        .mf-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 
         .mf-tab {
-            min-height: 36px;
-            padding: 0 15px;
-            border: 1px solid var(--mf-line);
-            border-radius: 6px;
+            min-height: 40px;
+            padding: 0 18px;
+            border: 1.5px solid #c5d8d3;
+            border-radius: 22px;
             background: #fff;
-            color: var(--mf-text);
-            font-size: 13px;
+            color: #35544d;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
         }
 
-        .mf-tab:hover { border-color: var(--mf-teal); }
+        .mf-tab:hover { border-color: var(--pri); }
 
-        .mf-tab.active {
-            border-color: var(--mf-teal);
-            background: var(--mf-teal);
-            color: #fff;
-        }
+        .mf-tab.active { border-color: var(--pri-dark); background: var(--pri-dark); color: #fff; }
 
-        .mf-tab-count {
-            margin-left: 4px;
-            opacity: .85;
-            font-variant-numeric: tabular-nums;
-        }
+        .mf-tab-count { margin-left: 4px; opacity: .85; font-variant-numeric: tabular-nums; }
 
+        /* ---------- Table ---------- */
         .mf-table-wrap {
             overflow-x: auto;
-            border-radius: 7px;
-        }
-
-        .mf-alert-table {
-            width: 100%;
-            min-width: 900px;
-            border-collapse: collapse;
+            border: 1px solid var(--line);
+            border-radius: 16px;
             background: #fff;
         }
 
-        .mf-alert-table thead { background: #f1f5f9; }
+        .mf-alert-table { width: 100%; min-width: 900px; border-collapse: collapse; background: #fff; }
+
+        .mf-alert-table thead { background: #f0f7f5; }
 
         .mf-alert-table th {
-            height: 42px;
-            padding: 0 16px;
-            color: var(--mf-muted);
-            font-size: 11px;
+            height: 46px;
+            padding: 0 20px;
+            color: var(--muted);
+            font-size: 12px;
             font-weight: 700;
-            letter-spacing: .045em;
+            letter-spacing: .05em;
             text-align: left;
             white-space: nowrap;
         }
 
         .mf-alert-table td {
-            height: 47px;
-            padding: 8px 16px;
-            border-bottom: 1px solid var(--mf-line);
-            color: var(--mf-text);
-            font-size: 13px;
+            height: 60px;
+            padding: 10px 20px;
+            border-bottom: 1px solid #e6efec;
+            color: var(--text);
+            font-size: 14px;
             white-space: nowrap;
         }
 
         .mf-alert-table tbody tr:last-child td { border-bottom: 0; }
 
-        .mf-medicine-cell {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 230px;
-        }
+        .mf-medicine-cell { display: flex; align-items: center; gap: 12px; min-width: 230px; }
 
         .mf-medicine-avatar {
-            width: 28px;
-            height: 28px;
-            flex: 0 0 28px;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
             display: grid;
             place-items: center;
-            border-radius: 50%;
-            background: #e6f4f4;
-            color: var(--mf-teal);
-            font-size: 12px;
-            font-weight: 700;
+            border-radius: 10px;
+            background: var(--soft);
+            color: var(--pri-dark);
+            font-size: 14px;
+            font-weight: 800;
             text-transform: uppercase;
         }
 
-        .mf-medicine-name {
-            color: var(--mf-ink);
-            font-weight: 650;
-        }
+        .mf-medicine-name { color: var(--ink); font-weight: 800; }
+
+        .mf-medicine-strength { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 
         .mf-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 86px;
-            min-height: 25px;
-            padding: 3px 10px;
+            min-width: 92px;
+            padding: 4px 14px;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 13px;
             font-weight: 700;
         }
 
-        .mf-badge.low { background: #fef3c7; color: #92400e; }
-        .mf-badge.expiry { background: #fee2e2; color: #991b1b; }
-        .mf-badge.both { background: #fce7f3; color: #9d174d; }
+        .mf-badge.low { background: #fff3d6; color: #7a4e00; }
+        .mf-badge.expiry { background: #fbe3e0; color: #9c1f17; }
+        .mf-badge.both { background: #ece6f8; color: #4b2f8f; }
 
-        .mf-empty {
-            padding: 34px 16px !important;
-            color: var(--mf-muted) !important;
-            text-align: center;
-        }
+        .mf-empty { padding: 40px 16px !important; color: var(--muted) !important; text-align: center; }
+        .mf-loading { padding: 28px 16px !important; color: var(--muted) !important; text-align: center; }
 
-        .mf-loading {
-            padding: 22px 16px !important;
-            color: var(--mf-muted) !important;
-            text-align: center;
-        }
-
+        /* ---------- Notes and status ---------- */
         .mf-note {
-            min-height: 43px;
-            margin-top: 17px;
-            padding: 10px 16px;
+            margin-top: 20px;
+            padding: 14px 18px;
             display: flex;
             align-items: center;
-            gap: 9px;
-            border-radius: 7px;
-            background: #eff6ff;
-            color: #1d4ed8;
-            font-size: 13px;
+            gap: 10px;
+            border-radius: 14px;
+            background: #fff5e0;
+            border: 1px solid #e8c377;
+            color: #5a3f00;
+            font-size: 14px;
         }
 
-        .mf-footnote {
-            margin-top: 18px;
-            color: #94a3b8;
-            font-size: 11px;
+        .mf-note svg {
+            flex: none;
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
         }
 
-        .mf-status {
-            min-height: 18px;
-            margin-top: 8px;
-            color: var(--mf-muted);
-            font-size: 12px;
-        }
+        .mf-footnote { margin-top: 18px; color: var(--muted); font-size: 13px; }
 
-        .mf-status.error { color: #b91c1c; }
+        .mf-status { min-height: 18px; margin-top: 6px; color: var(--muted); font-size: 13px; }
+        .mf-status.error { color: var(--err); font-weight: 600; }
 
         .mf-refreshing { opacity: .65; pointer-events: none; }
 
+        /* ---------- Modal ---------- */
         .mf-modal-backdrop {
             position: fixed;
             inset: 0;
@@ -353,124 +331,95 @@
             align-items: center;
             justify-content: center;
             padding: 20px;
-            background: rgba(15, 23, 42, .42);
+            background: rgba(16, 49, 44, .45);
         }
 
         .mf-modal-backdrop.open { display: flex; }
 
         .mf-modal {
-            width: min(440px, 100%);
-            padding: 22px;
-            border-radius: 12px;
+            width: min(480px, 100%);
+            padding: 28px;
+            border-radius: 18px;
             background: #fff;
-            box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+            box-shadow: 0 18px 50px rgba(16, 49, 44, .22);
         }
 
-        .mf-modal h2 {
-            margin: 0 0 10px;
-            color: var(--mf-ink);
-            font-size: 18px;
-        }
+        .mf-modal h2 { margin: 0 0 8px; color: var(--ink); font-size: 22px; font-weight: 800; }
 
-        .mf-modal p {
-            margin: 0 0 18px;
-            color: var(--mf-muted);
-            line-height: 1.6;
-        }
+        .mf-modal p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; }
 
-        .mf-modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 20px;
-        }
+        .mf-modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; }
 
-        .mf-threshold-field {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-            margin: 16px 0;
-        }
+        .mf-threshold-field { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
 
-        .mf-threshold-field label {
-            color: var(--mf-ink);
-            font-size: 13px;
-            font-weight: 600;
-        }
+        .mf-threshold-field label { color: var(--ink); font-size: 13px; font-weight: 700; }
 
         .mf-threshold-field select,
         .mf-threshold-field input {
             width: 100%;
-            min-height: 42px;
-            padding: 10px 12px;
-            border: 1px solid var(--mf-line);
-            border-radius: 7px;
+            min-height: 46px;
+            padding: 0 14px;
+            border: 1.5px solid #c5d8d3;
+            border-radius: 10px;
             background: #fff;
-            color: var(--mf-ink);
+            color: var(--ink);
             font: inherit;
+            font-weight: 500;
         }
 
+        .mf-threshold-field select:focus,
+        .mf-threshold-field input:focus { outline: 2px solid var(--pri); outline-offset: 1px; }
+
+        .mf-threshold-field input:disabled { background: #f0f7f5; color: var(--muted); }
+
         .mf-threshold-info {
-            padding: 12px;
-            border-radius: 8px;
-            background: var(--mf-bg);
-            color: var(--mf-muted);
-            font-size: 13px;
-            line-height: 1.6;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #f0f7f5;
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.55;
         }
 
         .mf-threshold-save {
-            min-height: 40px;
-            padding: 9px 17px;
+            min-height: 46px;
+            padding: 0 22px;
             border: 0;
-            border-radius: 7px;
-            background: var(--mf-teal);
+            border-radius: 12px;
+            background: var(--pri);
             color: #fff;
-            font-weight: 600;
+            font-size: 15px;
+            font-weight: 700;
             cursor: pointer;
         }
 
-        .mf-threshold-save:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
+        .mf-threshold-save:hover { background: var(--pri-dark); }
+        .mf-threshold-save:disabled { opacity: .55; cursor: not-allowed; }
 
-        .mf-threshold-message {
-            min-height: 20px;
-            margin-top: 12px;
-            font-size: 13px;
-            color: var(--mf-muted);
-        }
-
-        .mf-threshold-message.error { color: #b91c1c; }
-        .mf-threshold-message.success { color: #087F8C; }
+        .mf-threshold-message { min-height: 20px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+        .mf-threshold-message.error { color: var(--err); font-weight: 600; }
+        .mf-threshold-message.success { color: var(--pri-dark); font-weight: 600; }
 
         [hidden] { display: none !important; }
 
+        /* ---------- Responsive ---------- */
         @media (max-width: 760px) {
             .mf-navbar { height: auto; }
             .mf-navbar-inner {
-                min-height: 72px;
-                padding: 14px 0;
+                width: min(100% - 28px, 1180px);
+                min-height: 68px;
+                padding: 12px 0;
                 flex-wrap: wrap;
-                gap: 14px;
-            }
-            .mf-nav-links {
-                order: 3;
-                width: 100%;
-                justify-content: space-between;
                 gap: 12px;
-                overflow-x: auto;
             }
-            .mf-container { width: min(100% - 28px, 1200px); }
+            .mf-nav-links { order: 3; width: 100%; gap: 20px; overflow-x: auto; padding-bottom: 4px; }
+            .mf-container { width: min(100% - 28px, 1180px); padding-top: 24px; }
             .mf-summary-grid { grid-template-columns: 1fr; }
-            .mf-summary-card { min-height: 78px; }
             .mf-page-header { align-items: flex-start; flex-direction: column; }
+            .mf-page-title { font-size: 27px; }
         }
 
         @media (max-width: 420px) {
-            .mf-nav-links { gap: 16px; justify-content: flex-start; }
-            .mf-page-title { font-size: 25px; }
             .mf-outline-button { width: 100%; }
         }
     </style>
@@ -478,8 +427,13 @@
 <body>
 
     <nav class="mf-navbar">
-        <div class="mf-navbar-inner mf-container" style="padding-top:0;padding-bottom:0">
-            <a class="mf-brand" href="/module1/finder">✚ MediFind</a>
+        <div class="mf-navbar-inner">
+            <a class="mf-brand" href="/module1/finder">
+                <span class="mf-brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </span>
+                MediFind
+            </a>
 
             <div class="mf-nav-links" aria-label="Main navigation">
                 <a href="/module1/finder">Dashboard</a>
@@ -501,14 +455,16 @@
             </div>
 
             <button type="button" class="mf-outline-button" id="manageThresholds">
-                <span aria-hidden="true">⚙</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
                 Manage Thresholds
             </button>
         </header>
 
         <section class="mf-summary-grid" aria-label="Alert summary">
             <article class="mf-summary-card">
-                <div class="mf-summary-icon low" aria-hidden="true">⚠</div>
+                <div class="mf-summary-icon low" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>
+                </div>
                 <div>
                     <div class="mf-summary-number" id="lowCount">—</div>
                     <div class="mf-summary-label">Low-stock medicines</div>
@@ -516,7 +472,9 @@
             </article>
 
             <article class="mf-summary-card">
-                <div class="mf-summary-icon expiry" aria-hidden="true">◷</div>
+                <div class="mf-summary-icon expiry" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
                 <div>
                     <div class="mf-summary-number" id="expiryCount">—</div>
                     <div class="mf-summary-label">Near-expiry batches</div>
@@ -524,7 +482,9 @@
             </article>
 
             <article class="mf-summary-card">
-                <div class="mf-summary-icon total" aria-hidden="true">▤</div>
+                <div class="mf-summary-icon total" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+                </div>
                 <div>
                     <div class="mf-summary-number" id="totalCount">—</div>
                     <div class="mf-summary-label">Total active alerts</div>
@@ -563,7 +523,7 @@
         </section>
 
         <div class="mf-note">
-            <span aria-hidden="true">ⓘ</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
             <span>Alerts are based on current inventory data. Stock quantities will not be modified automatically.</span>
         </div>
 
@@ -713,7 +673,7 @@
                                 <span class="mf-medicine-avatar">${initial}</span>
                                 <span>
                                     <span class="mf-medicine-name">${medicineName}</span>
-                                    ${strength ? `<span style="display:block;color:#64748b;font-size:11px;margin-top:2px">${strength}</span>` : ''}
+                                    ${strength ? `<span class="mf-medicine-strength">${strength}</span>` : ''}
                                 </span>
                             </div>
                         </td>
