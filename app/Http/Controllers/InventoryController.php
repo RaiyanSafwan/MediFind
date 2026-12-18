@@ -1,75 +1,191 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Models\InventoryItem;
+use App\Models\PharmacyBranch;
+use App\Models\PickupRequest;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class InventoryController extends Controller
 {
-    private function shops(Request $r)
+    private function branches(Request $request): Builder
     {
-        $shops = $r->user()->pickupPharmacies();
-        abort_unless($shops->exists(),403);
-        return $shops;
+        $user = $request->user();
+
+        abort_unless($user && $user->is_active, 403);
+
+        $query = PharmacyBranch::query()
+            ->where('listing_status', 'active')
+            ->whereHas('pharmacy', function (Builder $pharmacy) {
+                $pharmacy->where('status', 'approved');
+            });
+
+        if ($user->isOwner()) {
+            $query->whereHas('pharmacy', function (Builder $pharmacy) use ($user) {
+                $pharmacy->where('owner_id', $user->id);
+            });
+        } elseif ($user->role === 'pharmacy_staff') {
+            $query->whereHas('staffAssignments', function (Builder $assignment) use ($user) {
+                $assignment->where('user_id', $user->id)
+                    ->where('is_active', true);
+            });
+        } else {
+            abort(403);
+        }
+
+        abort_unless((clone $query)->exists(), 403);
+
+        return $query;
     }
 
-    private function items(Request $r)
+    private function items(Request $request)
     {
-        return InventoryItem::whereIn('pharmacy_id',$this->shops($r)->select('id'))->whereNull('removed_at');
+        return InventoryItem::whereIn(
+            'branch_id',
+            $this->branches($request)->select('id')
+        )->whereNull('removed_at');
     }
 
-    private function fields(Request $r)
+    private function fields(Request $request)
     {
-        return $r->validate([
-            'medicine_name'=>'required|string|max:255','pack_unit'=>'required|string|max:60',
-            'displayed_price'=>'required|numeric|decimal:0,2|min:0|max:99999999.99',
-            'available_quantity'=>'required|integer|min:0|max:2147483647',
+        return $request->validate([
+            'medicine_name' => 'required|string|max:255',
+            'pack_unit' => 'required|string|max:60',
+            'displayed_price' => 'required|numeric|decimal:0,2|min:0|max:99999999.99',
+            'available_quantity' => 'required|integer|min:0|max:2147483647',
         ]);
     }
 
-    public function index(Request $r)
+    public function index(Request $request)
     {
-        return view('inventory.index',['shops'=>$this->shops($r)->get(),'items'=>$this->items($r)->with('pharmacy')->orderBy('medicine_name')->orderBy('id')->paginate(25)]);
+        return view('inventory.index', [
+            'branches' => $this->branches($request)
+                ->with('pharmacy')
+                ->get(),
+
+            'items' => $this->items($request)
+                ->with(['pharmacy', 'branch'])
+                ->orderBy('medicine_name')
+                ->orderBy('id')
+                ->paginate(25),
+        ]);
     }
 
-    public function store(Request $r)
+    public function store(Request $request)
     {
-        $r->validate(['pharmacy_id'=>'required|integer']);
-        $shop=$this->shops($r)->findOrFail($r->integer('pharmacy_id'));
-        InventoryItem::forceCreate($this->fields($r)+['pharmacy_id'=>$shop->id]);
-        return to_route('inventory.index')->with('success','Listing added.');
+        $request->validate([
+            'branch_id' => 'required|integer',
+        ]);
+
+        $branch = $this->branches($request)
+            ->findOrFail($request->integer('branch_id'));
+
+        InventoryItem::forceCreate(
+            $this->fields($request) + [
+                'branch_id' => $branch->id,
+                'pharmacy_id' => $branch->pharmacy_id,
+            ]
+        );
+
+        return to_route('inventory.index')
+            ->with('success', 'Listing added.');
     }
 
-    public function edit(Request $r,int $id)
+    public function edit(Request $request, int $id)
     {
-        return view('inventory.edit',['item'=>$this->items($r)->findOrFail($id)]);
+        return view('inventory.edit', [
+            'item' => $this->items($request)->findOrFail($id),
+        ]);
     }
 
-    public function save(Request $r,int $id)
+    public function save(Request $request, int $id)
     {
-        $query=$this->items($r)->whereKey($id);
+        $query = $this->items($request)->whereKey($id);
+
         (clone $query)->firstOrFail();
-        $r->validate(['revision'=>'required|integer|min:0']);
-        $data=$r->isMethod('delete') ? ['removed_at'=>now()] : $this->fields($r);
-        $ok=$query->where('revision',$r->integer('revision'))->update($data+['revision'=>DB::raw('revision + 1')]);
-        return $ok ? to_route('inventory.index')->with('success','Inventory updated.') : to_route('inventory.index')->withErrors(['revision'=>'The listing changed. Review its latest values.']);
+
+        $request->validate([
+            'revision' => 'required|integer|min:0',
+        ]);
+
+        $data = $request->isMethod('delete')
+            ? ['removed_at' => now()]
+            : $this->fields($request);
+
+        $updated = $query
+            ->where('revision', $request->integer('revision'))
+            ->update($data + [
+                'revision' => DB::raw('revision + 1'),
+            ]);
+
+        if (!$updated) {
+            return to_route('inventory.index')->withErrors([
+                'revision' => 'The listing changed. Review its latest values.',
+            ]);
+        }
+
+        return to_route('inventory.index')
+            ->with('success', 'Inventory updated.');
     }
 
-    public function catalog(Request $r)
+    private function customerCatalog(): Builder
     {
-        abort_unless($r->user()->role==='customer',403);
-        return view('inventory.catalog',['items'=>InventoryItem::whereNull('removed_at')->whereHas('pharmacy',fn($q)=>$q->where('status','approved'))->with('pharmacy')->orderBy('medicine_name')->paginate(25)]);
+        return InventoryItem::whereNull('removed_at')
+            ->whereHas('pharmacy', function (Builder $pharmacy) {
+                $pharmacy->where('status', 'approved');
+            })
+            ->whereHas('branch', function (Builder $branch) {
+                $branch->where('listing_status', 'active');
+            });
     }
 
-    public function submit(Request $r,int $id)
+    public function catalog(Request $request)
     {
-        abort_unless($r->user()->role==='customer',403);
-        $r->validate(['quantity'=>'required|integer|min:1|max:2147483647']);
-        DB::transaction(function() use($r,$id){
-            InventoryItem::whereNull('removed_at')->whereHas('pharmacy',fn($q)=>$q->where('status','approved'))->lockForUpdate()->findOrFail($id);
-            \App\Models\PickupRequest::forceCreate(['inventory_item_id'=>$id,'customer_id'=>$r->user()->id,'requested_quantity'=>$r->integer('quantity')]);
+        abort_unless(
+            $request->user()?->role === 'customer'
+            && $request->user()->is_active,
+            403
+        );
+
+        return view('inventory.catalog', [
+            'items' => $this->customerCatalog()
+                ->with(['pharmacy', 'branch'])
+                ->orderBy('medicine_name')
+                ->paginate(25),
+        ]);
+    }
+
+    public function submit(Request $request, int $id)
+    {
+        abort_unless(
+            $request->user()?->role === 'customer'
+            && $request->user()->is_active,
+            403
+        );
+
+        $request->validate([
+            'quantity' => 'required|integer|min:1|max:2147483647',
+        ]);
+
+        DB::transaction(function () use ($request, $id) {
+            $item = $this->customerCatalog()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            PickupRequest::forceCreate([
+                'medicine_search_id' => null,
+                'branch_id' => $item->branch_id,
+                'inventory_item_id' => $item->id,
+                'customer_id' => $request->user()->id,
+                'requested_quantity' => $request->integer('quantity'),
+                'status' => 'pending',
+            ]);
         });
-        return to_route('pickups.mine')->with('success','Pickup request submitted.');
+
+        return to_route('pickups.mine')
+            ->with('success', 'Pickup request submitted.');
     }
 }
