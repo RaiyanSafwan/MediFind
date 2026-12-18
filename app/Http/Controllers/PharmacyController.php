@@ -32,12 +32,14 @@ class PharmacyController extends Controller
         }
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:150'],
+
             'phone' => [
                 'required',
                 'string',
                 'regex:/^\+?[0-9]{10,15}$/',
             ],
+
             'address' => ['required', 'string', 'max:1000'],
             'city' => ['required', 'string', 'max:100'],
             'area' => ['required', 'string', 'max:100'],
@@ -47,12 +49,14 @@ class PharmacyController extends Controller
                 'string',
                 'max:100',
             ],
+
             'drug_license_number' => [
                 'required',
                 'string',
                 'max:100',
                 'unique:pharmacies,drug_license_number',
             ],
+
             'drug_license_expiry' => [
                 'required',
                 'date',
@@ -65,6 +69,7 @@ class PharmacyController extends Controller
                 'mimes:pdf,jpg,jpeg,png',
                 'max:2048',
             ],
+
             'drug_license' => [
                 'required',
                 'file',
@@ -77,16 +82,19 @@ class PharmacyController extends Controller
                 'string',
                 'max:255',
             ],
+
             'pharmacist_registration_number' => [
                 'nullable',
                 'string',
                 'max:100',
             ],
+
             'opening_time' => [
                 'nullable',
                 'date_format:H:i',
                 'required_with:closing_time',
             ],
+
             'closing_time' => [
                 'nullable',
                 'date_format:H:i',
@@ -115,6 +123,7 @@ class PharmacyController extends Controller
             }
 
             DB::transaction(function () use ($request, $data) {
+
                 // Prevent simultaneous submissions by the same owner.
                 $owner = User::query()
                     ->lockForUpdate()
@@ -127,12 +136,19 @@ class PharmacyController extends Controller
                 }
 
                 $pharmacy = new Pharmacy($data);
+
                 $pharmacy->owner_id = $owner->id;
+                $pharmacy->contact_phone = $data['phone'];
+                $pharmacy->contact_email = $owner->email;
+                $pharmacy->registration_number = $data['trade_license_number'];
                 $pharmacy->status = 'pending';
                 $pharmacy->submitted_at = now();
+
                 $pharmacy->save();
             });
+
         } catch (Throwable $exception) {
+
             // Remove uploaded documents if saving the application fails.
             foreach ($paths as $path) {
                 Storage::disk('local')->delete($path);
@@ -152,7 +168,7 @@ class PharmacyController extends Controller
 
         $pharmacy = $request->user()->pharmacy;
 
-        if (! $pharmacy) {
+        if (!$pharmacy) {
             return redirect()->route('pharmacy.create');
         }
 
