@@ -2,15 +2,63 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    /**
-     * Show the common login page.
-     */
+    public function showRegister()
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request)
+    {
+        $request->merge([
+            'email' => Str::lower(
+                trim((string) $request->input('email'))
+            ),
+        ]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
+            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
+        ]);
+
+        if (strlen($data['password']) > 72) {
+            throw ValidationException::withMessages([
+                'password' => 'The password must not exceed 72 bytes.',
+            ]);
+        }
+
+        $user = new User();
+
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+        $user->phone = $data['phone'];
+        $user->password = $data['password'];
+
+        $user->role = $request->routeIs('customer.store')
+            ? 'customer'
+            : 'pharmacy_owner';
+
+        $user->is_active = true;
+        $user->save();
+
+        Auth::login($user);
+
+        $request->session()->regenerate();
+
+        return redirect()->route(
+            $user->isOwner() ? 'pharmacy.create' : 'catalog'
+        );
+    }
+
     public function showLogin()
     {
         if (Auth::check()) {
@@ -20,9 +68,6 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Authenticate user and redirect according to role.
-     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -40,14 +85,9 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        $user = Auth::user();
-
-        return $this->redirectByRole($user->role);
+        return $this->redirectByRole(Auth::user()->role);
     }
 
-    /**
-     * Redirect users to their role-specific dashboard.
-     */
     private function redirectByRole(string $role)
     {
         return match ($role) {
@@ -59,9 +99,6 @@ class AuthController extends Controller
         };
     }
 
-    /**
-     * Logout accounts with unsupported roles.
-     */
     private function logoutInvalidRole()
     {
         Auth::logout();
@@ -73,9 +110,6 @@ class AuthController extends Controller
             ]);
     }
 
-    /**
-     * Logout authenticated user.
-     */
     public function logout(Request $request)
     {
         Auth::logout();
@@ -88,4 +122,3 @@ class AuthController extends Controller
             ->with('status', 'You have been logged out successfully.');
     }
 }
-
