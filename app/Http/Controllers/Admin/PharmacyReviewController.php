@@ -28,6 +28,7 @@ class PharmacyReviewController extends Controller
 
         $pharmacies = Pharmacy::query()
             ->with('owner')
+            ->whereNotNull('submitted_at')
             ->where('status', $status)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
@@ -49,9 +50,14 @@ class PharmacyReviewController extends Controller
             ->withQueryString();
 
         $counts = [
-            'pending' => Pharmacy::where('status', 'pending')->count(),
-            'approved' => Pharmacy::where('status', 'approved')->count(),
-            'rejected' => Pharmacy::where('status', 'rejected')->count(),
+            'pending' => Pharmacy::whereNotNull('submitted_at')
+                ->where('status', 'pending')->count(),
+
+            'approved' => Pharmacy::whereNotNull('submitted_at')
+                ->where('status', 'approved')->count(),
+
+            'rejected' => Pharmacy::whereNotNull('submitted_at')
+                ->where('status', 'rejected')->count(),
         ];
 
         return view('admin.pharmacies.index', compact(
@@ -65,6 +71,7 @@ class PharmacyReviewController extends Controller
     public function show(Request $request, Pharmacy $pharmacy)
     {
         abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless($pharmacy->submitted_at, 404);
 
         $pharmacy->load(['owner', 'reviewer']);
 
@@ -80,6 +87,8 @@ class PharmacyReviewController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($pharmacy->id);
 
+            abort_unless($application->submitted_at, 404);
+
             if ($application->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'status' => 'This application has already been reviewed.',
@@ -87,20 +96,36 @@ class PharmacyReviewController extends Controller
             }
 
             if (
-                $application->drug_license_expiry
-                    ->startOfDay()
-                    ->lt(today())
+                !$application->drug_license_expiry ||
+                $application->drug_license_expiry->startOfDay()->lt(today())
             ) {
                 throw ValidationException::withMessages([
-                    'status' => 'The drug license has expired. Approval is not allowed.',
+                    'status' => 'A valid drug license is required for approval.',
                 ]);
             }
 
+            $now = now();
+
             $application->status = 'approved';
             $application->reviewed_by = $request->user()->id;
-            $application->reviewed_at = now();
+            $application->reviewed_at = $now;
+            $application->approved_by = $request->user()->id;
+            $application->approved_at = $now;
             $application->rejection_reason = null;
+
             $application->save();
+
+            if (!$application->branches()->exists()) {
+                $application->branches()->create([
+                    'name' => $application->name,
+                    'address' => $application->address . ', '
+                        . $application->area . ', '
+                        . $application->city,
+                    'contact_phone' => $application->contact_phone,
+                    'contact_email' => $application->contact_email,
+                    'listing_status' => 'active',
+                ]);
+            }
         });
 
         return redirect()
@@ -126,6 +151,8 @@ class PharmacyReviewController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($pharmacy->id);
 
+            abort_unless($application->submitted_at, 404);
+
             if ($application->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'status' => 'This application has already been reviewed.',
@@ -136,6 +163,7 @@ class PharmacyReviewController extends Controller
             $application->reviewed_by = $request->user()->id;
             $application->reviewed_at = now();
             $application->rejection_reason = $data['rejection_reason'];
+
             $application->save();
         });
 
