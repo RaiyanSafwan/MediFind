@@ -305,27 +305,12 @@
             .stats, .actions { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-<header class="navbar">
-    <div class="brand">
-        <span class="brand-mark">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
-        MediFind
-    </div>
-
-    <nav class="nav-links" aria-label="Main">
-        <a class="active" href="{{ route('customer.dashboard') }}">Dashboard</a>
-        <a href="{{ route('module1.finder') }}">Medicines</a>
-        <a href="{{ route('pharmacy-map') }}">Pharmacies</a>
-        <a href="{{ route('customer.availability-requests.index') }}">My Requests</a>
-    </nav>
-
-    <div class="nav-user">Demo Customer</div>
-</header>
+@include('partials.site-header')
 
 <main class="container">
 
@@ -486,6 +471,7 @@
     MediFind &copy; {{ date('Y') }}. Helping you find medicines with confidence.
 </footer>
 
+@include('partials.site-footer')
 </body>
 </html>
 

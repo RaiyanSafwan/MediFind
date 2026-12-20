@@ -300,29 +300,11 @@
             .button { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
 
-<header class="navbar">
-    <a class="brand" href="{{ route('module1.finder') }}">
-        <span class="brand-mark">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14"/>
-            </svg>
-        </span>
-        MediFind
-    </a>
-
-    <nav class="nav-links" aria-label="Main">
-        <a href="{{ route('customer.dashboard') }}">Dashboard</a>
-        <a class="active" href="{{ route('module1.finder') }}">Medicines</a>
-        <a href="{{ route('pharmacy-map') }}">Pharmacies</a>
-        <a href="{{ route('customer.availability-requests.index') }}">My Requests</a>
-        <a href="{{ route('customer.pickup-requests.index') }}">Pickup Requests</a>
-    </nav>
-
-    <div class="nav-user">Demo Customer</div>
-</header>
+@include('partials.site-header')
 
 <main class="container">
     <p class="crumb">
@@ -451,5 +433,6 @@
 
     <a class="back" href="{{ route('module1.finder') }}">← Back to Medicine Finder</a>
 </main>
+@include('partials.site-footer')
 </body>
 </html>

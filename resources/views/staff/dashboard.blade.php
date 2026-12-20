@@ -304,32 +304,12 @@
             .stats, .actions-grid { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-    <nav class="navbar">
-        <a href="{{ route('staff.dashboard') }}" class="brand">
-            <span class="brand-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14"/>
-                </svg>
-            </span>
-            MediFind
-        </a>
-
-        <div class="nav-links">
-            <a class="active" href="{{ route('staff.dashboard') }}">Dashboard</a>
-            <a href="{{ route('staff.availability-requests.index') }}">Requests</a>
-            <a href="{{ route('inventory-alerts') }}">Inventory Alerts</a>
-            <a href="{{ route('staff.inventory-search.index') }}">Branch Inventory</a>
-            <a href="{{ route('staff.address-validation') }}">Address</a>
-        </div>
-
-        <div class="nav-user">
-            Pharmacy Staff Portal &middot; Demo Branch
-        </div>
-    </nav>
+    @include('partials.site-header')
 
     <main class="container">
 
@@ -501,5 +481,6 @@
 
     </main>
 
+@include('partials.site-footer')
 </body>
 </html>

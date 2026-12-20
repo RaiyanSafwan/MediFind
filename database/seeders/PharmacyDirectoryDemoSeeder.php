@@ -115,6 +115,37 @@ class PharmacyDirectoryDemoSeeder extends Seeder
                     'updated_at' => $now,
                 ]);
             }
+
+            // 4. Demo pharmacy staff account, so the staff pages can be shown after logging in.
+            if (!DB::table('users')->where('email', 'staff@medifind.test')->exists()) {
+                DB::table('users')->insert([
+                    'name' => 'MediFind Staff',
+                    'email' => 'staff@medifind.test',
+                    'phone' => '01700000098',
+                    'password' => Hash::make('password123'),
+                    'role' => 'pharmacy_staff',
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            $staffId = DB::table('users')->where('email', 'staff@medifind.test')->value('id');
+
+            // The staff pages work with branch 3; fall back to the first active branch.
+            $branchId = DB::table('pharmacy_branches')->where('id', 3)->value('id')
+                ?? DB::table('pharmacy_branches')->where('listing_status', 'active')->orderBy('id')->value('id');
+
+            if ($staffId && $branchId && !DB::table('branch_staff')->where('branch_id', $branchId)->where('user_id', $staffId)->exists()) {
+                DB::table('branch_staff')->insert([
+                    'branch_id' => $branchId,
+                    'user_id' => $staffId,
+                    'is_active' => true,
+                    'assigned_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
         });
 
         $this->command?->info('Pharmacy directory demo data is ready.');

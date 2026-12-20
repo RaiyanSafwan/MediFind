@@ -161,37 +161,17 @@
 
         @yield('styles')
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-<header>
-    <h1><a href="{{ route('directory.index') }}">MediFind</a></h1>
-    <nav>
-        <a href="{{ route('directory.index') }}" class="{{ ($active ?? '') === 'directory' ? 'active' : '' }}">Pharmacy Directory</a>
-        <a href="{{ route('availability.index') }}" class="{{ ($active ?? '') === 'availability' ? 'active' : '' }}">Medicine Availability</a>
-        <a href="{{ route('pharmacy-map') }}">Pharmacy Map</a>
-        <a href="{{ route('pharmacy-route') }}">Route Finder</a>
-
-        <span class="account">
-            @auth
-                @if (auth()->user()->role === 'admin')
-                    <a href="{{ route('admin.stock-freshness.edit') }}" class="{{ ($active ?? '') === 'settings' ? 'active' : '' }}">Stock Freshness Settings</a>
-                @endif
-                <form method="POST" action="{{ route('logout') }}" style="display:inline">
-                    @csrf
-                    <button type="submit" class="link">Log out</button>
-                </form>
-            @else
-                <a href="{{ route('login') }}">Log in</a>
-            @endauth
-        </span>
-    </nav>
-</header>
+@include('partials.site-header')
 
 <div class="container">
     @yield('content')
 </div>
 
+@include('partials.site-footer')
 </body>
 </html>

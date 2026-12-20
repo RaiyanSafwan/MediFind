@@ -7,7 +7,7 @@
 
     <title>@yield('title', 'MediFind')</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 
     <style>
         body {
@@ -66,67 +66,11 @@
     </style>
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
-    <header class="site-header">
-        <nav class="container py-3 d-flex flex-wrap align-items-center
-                    justify-content-between gap-3">
-
-            <a class="brand" href="{{ route('home') }}">
-                MediFind
-            </a>
-
-            <div class="d-flex flex-wrap align-items-center gap-3">
-                @guest
-                    <a class="nav-link" href="{{ route('register') }}">
-                        Register Shop
-                    </a>
-
-                    <a class="btn btn-outline-secondary"
-                       href="{{ route('login') }}">
-                        Log In
-                    </a>
-                @endguest
-
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <a class="nav-link"
-                           href="{{ route('admin.pharmacies.index') }}">
-                            Pharmacy Requests
-                        </a>
-                    @elseif(auth()->user()->isOwner())
-                        <a class="nav-link"
-                           href="{{ route('pharmacy.status') }}">
-                            My Pharmacy
-                        </a>
-                    @endif
-
-                    @if(auth()->user()->pickupPharmacies()->exists())
-                        <a class="nav-link" href="{{ route('inventory.index') }}">Inventory</a>
-                        <a class="nav-link" href="{{ route('pickups.staff') }}">Review pickups</a>
-                    @endif
-                    @if(auth()->user()->role === 'customer')
-                        <a class="nav-link" href="{{ route('catalog') }}">Find medicine</a>
-                        <a class="nav-link" href="{{ route('pickups.mine') }}">My pickups</a>
-                    @endif
-
-                    <span class="text-muted">
-                        {{ auth()->user()->name }}
-                    </span>
-
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-
-                        <button type="submit"
-                                class="btn btn-outline-secondary">
-                            Log Out
-                        </button>
-                    </form>
-                @endauth
-            </div>
-        </nav>
-    </header>
+    @include('partials.site-header')
 
     <main class="container py-5">
         @if(session('success'))
@@ -151,5 +95,6 @@
     </main>
 
     @stack('scripts')
+@include('partials.site-footer')
 </body>
 </html>

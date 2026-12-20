@@ -225,20 +225,12 @@
             .read-button { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-<header class="navbar">
-    <div class="brand">
-        <span class="brand-mark">+</span>
-        MediFind
-    </div>
-
-    <a class="back" href="{{ route('customer.dashboard') }}">
-        Back to Dashboard
-    </a>
-</header>
+@include('partials.site-header')
 
 <main class="container">
 
@@ -316,5 +308,6 @@
 
 </main>
 
+@include('partials.site-footer')
 </body>
 </html>

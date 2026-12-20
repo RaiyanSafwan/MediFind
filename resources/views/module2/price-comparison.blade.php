@@ -61,6 +61,7 @@
         .pack-pill { display: inline-block; background: #f1f5f9; color: #0f172a; padding: 5px 10px; border-radius: 8px; text-decoration: none; font-size: 12px; margin-right: 6px; margin-top: 6px; border: 1px solid #cbd5e1; }
         .pack-pill:hover { border-color: #0f6b4a; color: #0f6b4a; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
 <style>
@@ -101,20 +102,7 @@
         border-bottom-color: #a7f3d0;
     }
 </style>
-<header class="site-topbar">
-    <div class="site-topbar-inner">
-        @include('partials.brand-logo')
-        <nav class="site-nav-links" aria-label="Primary Navigation">
-            <a href="{{ route('module1.finder') }}">Medicine Finder</a>
-            <a href="{{ route('module2.price-comparison') }}">Comparison</a>
-            <a href="{{ route('module3.catalog') }}">Medicine Catalog</a>
-            <a href="{{ route('directory.index') }}">Pharmacies</a>
-            <a href="{{ route('availability.index') }}">Availability</a>
-            <a href="{{ route('pharmacy-map') }}">Map</a>
-            <a href="{{ route('pharmacy-route') }}">Route</a>
-        </nav>
-    </div>
-</header>
+@include('partials.site-header')
 <div class="container">
     
 
@@ -404,6 +392,7 @@ document.getElementById('compare-form').addEventListener('submit', function (e) 
     }
 });
 </script>
+@include('partials.site-footer')
 </body>
 </html>
 

@@ -362,28 +362,11 @@
             .option form, .option button { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
 
-<header class="navbar">
-    <a class="brand" href="{{ route('staff.dashboard') }}">
-        <span class="brand-mark">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
-        MediFind
-    </a>
-
-    <nav class="nav-links" aria-label="Main">
-        <a href="{{ route('staff.dashboard') }}">Dashboard</a>
-        <a class="active" href="{{ route('staff.availability-requests.index') }}">Requests</a>
-        <a href="{{ route('staff.pickup-requests.index') }}">Pickup Requests</a>
-        <a href="{{ route('inventory-alerts') }}">Inventory Alerts</a>
-        <a href="{{ route('staff.inventory-search.index') }}">Branch Inventory</a>
-        <a href="{{ route('staff.address-validation') }}">Address</a>
-    </nav>
-
-    <div class="nav-user">MediFind &middot; Staff Portal</div>
-</header>
+@include('partials.site-header')
 
 <main class="container">
 
@@ -501,5 +484,6 @@
 
     <div class="pagination">{{ $requests->links() }}</div>
 </main>
+@include('partials.site-footer')
 </body>
 </html>

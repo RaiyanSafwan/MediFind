@@ -155,16 +155,10 @@
             h1 { font-size: 25px; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
-    <nav>
-        <strong>MediFind · Pharmacy Staff Portal</strong>
-        <div class="nav-links">
-            <a href="{{ route('staff.dashboard') }}">Dashboard</a>
-            <a href="{{ route('staff.availability-requests.index') }}">Requests</a>
-            <a href="{{ route('inventory-alerts') }}">Inventory Alerts</a>
-        </div>
-    </nav>
+    @include('partials.site-header')
 
     <main class="container">
         <div class="topline">
@@ -243,5 +237,6 @@
             @endif
         </section>
     </main>
+@include('partials.site-footer')
 </body>
 </html>

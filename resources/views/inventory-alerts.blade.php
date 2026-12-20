@@ -423,29 +423,11 @@
             .mf-outline-button { width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
 
-    <nav class="mf-navbar">
-        <div class="mf-navbar-inner">
-            <a class="mf-brand" href="/module1/finder">
-                <span class="mf-brand-mark">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                </span>
-                MediFind
-            </a>
-
-            <div class="mf-nav-links" aria-label="Main navigation">
-                <a href="/module1/finder">Dashboard</a>
-                <a href="/inventory-alerts" class="active" aria-current="page">Inventory</a>
-                <a href="/pharmacies/map">Pharmacies</a>
-                <a href="/inventory-alerts" title="Reports are not part of this feature">Reports</a>
-                <a href="/inventory-alerts" title="Settings are not part of this feature">Settings</a>
-            </div>
-
-            <div class="mf-user-avatar" aria-label="MediFind user">MF</div>
-        </div>
-    </nav>
+    @include('partials.site-header')
 
     <main class="mf-container">
         <header class="mf-page-header">
@@ -951,5 +933,6 @@
 
         loadAlerts();
     </script>
+@include('partials.site-footer')
 </body>
 </html>

@@ -17,6 +17,11 @@ class CustomerPickupRequestController extends Controller
      */
     private function customerId(): int
     {
+        // Use the signed-in customer's own account.
+        if (auth()->check() && auth()->user()->role === 'customer') {
+            return (int) auth()->id();
+        }
+
         $email = 'demo.customer@medifind.test';
 
         $id = DB::table('users')
