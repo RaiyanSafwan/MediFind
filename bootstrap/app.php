@@ -14,7 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'verified.account' => \App\Http\Middleware\EnsureAccountVerified::class,
         ]);
+
+        // Allow sharing the local site through a tunnel (Cloudflare Tunnel / ngrok)
+        // so links, forms and email links use the public https address.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

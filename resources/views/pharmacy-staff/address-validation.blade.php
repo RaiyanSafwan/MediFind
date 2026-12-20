@@ -383,14 +383,12 @@
             .map-heading { align-items: flex-start; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-<header class="topbar">
-    <div class="brand">Medi<span>Find</span></div>
-    <div class="top-right">Pharmacy Staff &nbsp;·&nbsp; Branch Management</div>
-</header>
+@include('partials.site-header')
 
 <main class="container">
 
@@ -901,5 +899,6 @@
 </script>
 @endif
 
+@include('partials.site-footer')
 </body>
 </html>

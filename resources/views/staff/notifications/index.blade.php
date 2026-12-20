@@ -55,12 +55,10 @@
         }
         .pagination { margin-top: 24px; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 <body>
-    <nav>
-        <a href="{{ route('staff.dashboard') }}">MediFind · Staff Portal</a>
-        <a href="{{ route('staff.dashboard') }}">Back to Dashboard</a>
-    </nav>
+    @include('partials.site-header')
 
     <main>
         <h1>Notifications</h1>
@@ -104,5 +102,6 @@
             {{ $notifications->links() }}
         </div>
     </main>
+@include('partials.site-footer')
 </body>
 </html>

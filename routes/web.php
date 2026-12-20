@@ -13,6 +13,9 @@ use App\Http\Controllers\PharmacyController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\PickupReviewController;
 use App\Http\Controllers\Admin\PharmacyReviewController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\EmailVerificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,10 +34,59 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
-// Home
-Route::get('/', function () {
-    return redirect()->route('module1.finder');
-})->name('home');
+// Home (public landing page)
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+/*
+|--------------------------------------------------------------------------
+| Password Reset (by email) and Email Verification
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')->group(function () {
+
+    Route::get('/forgot-password', [
+        PasswordResetController::class,
+        'request'
+    ])->name('password.request');
+
+    Route::post('/forgot-password', [
+        PasswordResetController::class,
+        'email'
+    ])->middleware('throttle:6,1')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [
+        PasswordResetController::class,
+        'edit'
+    ])->name('password.reset');
+
+    Route::post('/reset-password', [
+        PasswordResetController::class,
+        'update'
+    ])->middleware('throttle:10,1')
+        ->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+
+    Route::get('/email/verify', [
+        EmailVerificationController::class,
+        'notice'
+    ])->name('verification.notice');
+
+    Route::get('/email/verify/{id}/{hash}', [
+        EmailVerificationController::class,
+        'verify'
+    ])->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+
+    Route::post('/email/verification-notification', [
+        EmailVerificationController::class,
+        'send'
+    ])->middleware('throttle:6,1')
+        ->name('verification.send');
+});
 
 // Module 1 - Multi-Medicine Finder
 Route::get('/module1/finder', [
@@ -60,13 +112,14 @@ Route::get('/module3/catalog', [
 ])->name('module3.catalog');
 
 // Pharmacy Map and Route
+// Location features need a signed-in account.
 Route::get('/pharmacies/route', function () {
     return view('pharmacy-route-demo');
-})->name('pharmacy-route');
+})->middleware('auth')->name('pharmacy-route');
 
 Route::get('/pharmacies/map', function () {
     return view('pharmacy-map');
-})->name('pharmacy-map');
+})->middleware('auth')->name('pharmacy-map');
 
 // Pharmacy Directory
 Route::get('/pharmacies', [
@@ -115,7 +168,8 @@ Route::post('/staff/address-validation/save', [
 
 Route::get('/inventory-alerts', function () {
     return view('inventory-alerts');
-})->name('inventory-alerts');
+})->middleware(['auth', 'role:pharmacy_staff,pharmacy_owner,admin'])
+    ->name('inventory-alerts');
 
 /*
 |--------------------------------------------------------------------------
@@ -123,56 +177,59 @@ Route::get('/inventory-alerts', function () {
 |--------------------------------------------------------------------------
 */
 
-Route::get('/customer/dashboard', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'index'
-])->name('customer.dashboard');
+Route::middleware(['auth', 'verified.account', 'role:customer'])->group(function () {
 
-Route::get('/customer/availability-requests/create', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'createAvailabilityRequest'
-])->name('customer.availability-requests.create');
+    Route::get('/customer/dashboard', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'index'
+    ])->name('customer.dashboard');
 
-Route::post('/customer/availability-requests', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'storeAvailabilityRequest'
-])->middleware('throttle:10,1')
-    ->name('customer.availability-requests.store');
+    Route::get('/customer/availability-requests/create', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'createAvailabilityRequest'
+    ])->name('customer.availability-requests.create');
 
-Route::get('/customer/availability-requests', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'myAvailabilityRequests'
-])->name('customer.availability-requests.index');
+    Route::post('/customer/availability-requests', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'storeAvailabilityRequest'
+    ])->middleware('throttle:10,1')
+        ->name('customer.availability-requests.store');
 
-// Existing Customer Pickup Requests
-Route::get('/customer/pickup-requests/create', [
-    \App\Http\Controllers\CustomerPickupRequestController::class,
-    'create'
-])->name('customer.pickup-requests.create');
+    Route::get('/customer/availability-requests', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'myAvailabilityRequests'
+    ])->name('customer.availability-requests.index');
 
-Route::post('/customer/pickup-requests', [
-    \App\Http\Controllers\CustomerPickupRequestController::class,
-    'store'
-])->middleware('throttle:10,1')
-    ->name('customer.pickup-requests.store');
+    // Existing Customer Pickup Requests
+    Route::get('/customer/pickup-requests/create', [
+        \App\Http\Controllers\CustomerPickupRequestController::class,
+        'create'
+    ])->name('customer.pickup-requests.create');
 
-Route::get('/customer/pickup-requests', [
-    \App\Http\Controllers\CustomerPickupRequestController::class,
-    'index'
-])->name('customer.pickup-requests.index');
+    Route::post('/customer/pickup-requests', [
+        \App\Http\Controllers\CustomerPickupRequestController::class,
+        'store'
+    ])->middleware('throttle:10,1')
+        ->name('customer.pickup-requests.store');
 
-// Customer Notifications
-Route::get('/customer/notifications', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'notificationsIndex'
-])->name('customer.notifications.index');
+    Route::get('/customer/pickup-requests', [
+        \App\Http\Controllers\CustomerPickupRequestController::class,
+        'index'
+    ])->name('customer.pickup-requests.index');
 
-Route::post('/customer/notifications/{id}/read', [
-    \App\Http\Controllers\CustomerDashboardController::class,
-    'markNotificationRead'
-])->whereNumber('id')
-    ->middleware('throttle:30,1')
-    ->name('customer.notifications.read');
+    // Customer Notifications
+    Route::get('/customer/notifications', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'notificationsIndex'
+    ])->name('customer.notifications.index');
+
+    Route::post('/customer/notifications/{id}/read', [
+        \App\Http\Controllers\CustomerDashboardController::class,
+        'markNotificationRead'
+    ])->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('customer.notifications.read');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -180,38 +237,41 @@ Route::post('/customer/notifications/{id}/read', [
 |--------------------------------------------------------------------------
 */
 
-Route::get('/staff/dashboard', [
-    \App\Http\Controllers\Staff\StaffDashboardController::class,
-    'index'
-])->name('staff.dashboard');
+Route::middleware(['auth', 'role:pharmacy_staff,pharmacy_owner'])->group(function () {
 
-Route::get('/staff/inventory-search', [
-    \App\Http\Controllers\Staff\InventorySearchController::class,
-    'index'
-])->name('staff.inventory-search.index');
+    Route::get('/staff/dashboard', [
+        \App\Http\Controllers\Staff\StaffDashboardController::class,
+        'index'
+    ])->name('staff.dashboard');
 
-Route::get('/staff/availability-requests', [
-    \App\Http\Controllers\Staff\AvailabilityRequestController::class,
-    'index'
-])->name('staff.availability-requests.index');
+    Route::get('/staff/inventory-search', [
+        \App\Http\Controllers\Staff\InventorySearchController::class,
+        'index'
+    ])->name('staff.inventory-search.index');
 
-Route::post('/staff/availability-requests/{id}/match', [
-    \App\Http\Controllers\Staff\AvailabilityRequestController::class,
-    'match'
-])->whereNumber('id')
-    ->middleware('throttle:20,1')
-    ->name('staff.availability-requests.match');
+    Route::get('/staff/availability-requests', [
+        \App\Http\Controllers\Staff\AvailabilityRequestController::class,
+        'index'
+    ])->name('staff.availability-requests.index');
 
-Route::get('/staff/notifications', [
-    \App\Http\Controllers\Staff\StaffNotificationController::class,
-    'index'
-])->name('staff.notifications.index');
+    Route::post('/staff/availability-requests/{id}/match', [
+        \App\Http\Controllers\Staff\AvailabilityRequestController::class,
+        'match'
+    ])->whereNumber('id')
+        ->middleware('throttle:20,1')
+        ->name('staff.availability-requests.match');
 
-Route::post('/staff/notifications/{id}/read', [
-    \App\Http\Controllers\Staff\StaffNotificationController::class,
-    'markAsRead'
-])->whereNumber('id')
-    ->name('staff.notifications.read');
+    Route::get('/staff/notifications', [
+        \App\Http\Controllers\Staff\StaffNotificationController::class,
+        'index'
+    ])->name('staff.notifications.index');
+
+    Route::post('/staff/notifications/{id}/read', [
+        \App\Http\Controllers\Staff\StaffNotificationController::class,
+        'markAsRead'
+    ])->whereNumber('id')
+        ->name('staff.notifications.read');
+});
 
 // Existing Staff Pickup Request Management
 Route::middleware(['auth', 'role:pharmacy_staff'])->group(function () {
@@ -318,7 +378,7 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:pharmacy_owner'])
+Route::middleware(['auth', 'verified.account', 'role:pharmacy_owner'])
     ->group(function () {
 
         Route::get('/owner/pharmacy/register', [
@@ -447,7 +507,7 @@ Route::middleware([
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:customer'])->group(function () {
+Route::middleware(['auth', 'verified.account', 'role:customer'])->group(function () {
 
     Route::get('/customer/inventory-catalog', [
         InventoryController::class,

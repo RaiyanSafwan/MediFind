@@ -1,124 +1,71 @@
+@extends('layouts.site')
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | MediFind</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f1f5f9;
-            font-family: Arial, sans-serif;
-            color: #1e293b;
-        }
-        .login-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 38px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 12px 40px rgba(0,0,0,.08);
-        }
-        .logo { color: #0d9488; font-size: 28px; font-weight: bold; }
-        h2 { margin-bottom: 8px; }
-        .subtitle { color: #64748b; margin-bottom: 28px; }
-        label { display: block; margin: 16px 0 7px; font-weight: 600; }
-        input {
-            width: 100%;
-            padding: 13px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 15px;
-        }
-        input:focus { outline: 2px solid #99f6e4; border-color: #0d9488; }
-        button {
-            width: 100%;
-            margin-top: 24px;
-            padding: 14px;
-            border: 0;
-            border-radius: 8px;
-            background: #0d9488;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        button:hover { background: #0f766e; }
-        .error {
-            padding: 11px;
-            margin-bottom: 15px;
-            border-radius: 7px;
-            background: #fee2e2;
-            color: #b91c1c;
-            font-size: 14px;
-        }
-        .status {
-            padding: 11px;
-            margin-bottom: 15px;
-            border-radius: 7px;
-            background: #dcfce7;
-            color: #166534;
-            font-size: 14px;
-        }
-        .remember { display: flex; align-items: center; gap: 8px; margin-top: 15px; }
-        .remember input { width: auto; }
-        .footer { margin-top: 24px; text-align: center; color: #94a3b8; font-size: 13px; }
-    </style>
-</head>
-<body>
-    <div class="login-card">
-        <div class="logo">MediFind</div>
-        <h2>Welcome Back</h2>
-        <p class="subtitle">Sign in to your MediFind account.</p>
+@section('title', 'Log in | MediFind')
 
-        @if ($errors->any())
-            <div class="error">
-                {{ $errors->first() }}
-            </div>
-        @endif
+@section('content')
+<div class="mf-auth">
+    <div class="mf-auth-side">
+        <span class="mf-kicker" style="color:#9fe6c4">Welcome back</span>
+        <h2>Log in to reserve medicines and track your pickups.</h2>
+        <p>One account for customers, pharmacy staff, pharmacy owners and admins. You will be taken to your own dashboard.</p>
+        <ul>
+            <li>Log in with your email address or phone number</li>
+            <li>See stock, prices and opening hours in real time</li>
+            <li>Get directions with car, bike and walking time</li>
+            <li>Forgot your password? Reset it by email</li>
+        </ul>
+    </div>
+
+    <div class="mf-auth-card">
+        <h1 class="mf-h1">Log in</h1>
+        <p class="mf-lead">Use the email or phone number you registered with.</p>
 
         @if (session('status'))
-            <div class="status">{{ session('status') }}</div>
+            <div class="mf-alert mf-alert-ok" role="status">{{ session('status') }}</div>
         @endif
 
-        <form method="POST" action="{{ route('login.submit') }}">
+        @if ($errors->any())
+            <div class="mf-alert mf-alert-err" role="alert">
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('login.submit') }}" novalidate>
             @csrf
 
-            <label for="email">Email Address</label>
-            <input
-                id="email"
-                type="email"
-                name="email"
-                value="{{ old('email') }}"
-                placeholder="Enter your email"
-                required
-                autofocus
-            >
-
-            <label for="password">Password</label>
-            <input
-                id="password"
-                type="password"
-                name="password"
-                placeholder="Enter your password"
-                required
-            >
-
-            <div class="remember">
-                <input type="checkbox" name="remember" value="1" id="remember">
-                <label for="remember" style="margin:0;font-weight:normal">Remember me</label>
+            <div class="mf-field">
+                <label for="login">Email or phone number</label>
+                <input class="mf-input" type="text" id="login" name="login"
+                       value="{{ old('login') }}" placeholder="you@example.com or 01712345678"
+                       autocomplete="username" maxlength="255" required autofocus>
             </div>
 
-            <button type="submit">Sign In</button>
+            <div class="mf-field">
+                <label for="password">Password</label>
+                <input class="mf-input" type="password" id="password" name="password"
+                       placeholder="Your password" autocomplete="current-password" required>
+            </div>
+
+            <div class="mf-row-between">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:500;margin:0">
+                    <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                    Remember me
+                </label>
+                <a class="mf-link-text" href="{{ route('password.request') }}">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="mf-button mf-block">Log in</button>
         </form>
 
-        <div class="footer">© 2026 MediFind. All rights reserved.</div>
+        <p class="mf-muted" style="text-align:center;margin:20px 0 0">
+            New to MediFind?
+            <a class="mf-link-text" href="{{ route('customer.register') }}">Create a customer account</a>
+            or <a class="mf-link-text" href="{{ route('register') }}">register your pharmacy</a>.
+        </p>
     </div>
-</body>
-</html>
+</div>
+@endsection

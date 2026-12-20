@@ -194,18 +194,12 @@
             #branchList { max-height: none; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/medifind.css') }}">
 </head>
 
 <body>
 
-<header>
-    <h1>MediFind</h1>
-    <div>
-        Pharmacy Map &middot;
-        <a href="{{ route('pharmacy-route') }}">Route Finder</a> &middot;
-        <a href="{{ route('directory.index') }}">Pharmacy Directory</a>
-    </div>
-</header>
+@include('partials.site-header')
 
 <div class="container">
 
@@ -626,5 +620,6 @@
     loadBranches();
 </script>
 
+@include('partials.site-footer')
 </body>
 </html>

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -18,16 +20,18 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $request->merge([
-            'email' => Str::lower(
-                trim((string) $request->input('email'))
-            ),
+            'email' => Str::lower(trim((string) $request->input('email'))),
+            'phone' => preg_replace('/\s+/', '', (string) $request->input('phone')),
         ]);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
+            'phone' => ['required', 'string', 'regex:/^\+?[0-9]{10,15}$/', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
+        ], [
+            'phone.unique' => 'This phone number is already registered.',
+            'email.unique' => 'This email is already registered. Try logging in or resetting your password.',
         ]);
 
         if (strlen($data['password']) > 72) {
@@ -54,9 +58,18 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route(
-            $user->isOwner() ? 'pharmacy.create' : 'catalog'
-        );
+        $status = 'Your account was created. We sent a verification link to ' . $user->email . '.';
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (Throwable $e) {
+            Log::error('Verification email could not be sent: ' . $e->getMessage());
+            $status = 'Your account was created, but the verification email could not be sent right now. Please use "Resend verification email".';
+        }
+
+        return redirect()
+            ->route('verification.notice')
+            ->with('status', $status);
     }
 
     public function showLogin()
@@ -70,33 +83,57 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        // Older forms send "email"; the new form sends "login" (email or phone).
+        if (!$request->filled('login') && $request->filled('email')) {
+            $request->merge(['login' => $request->input('email')]);
+        }
+
+        $request->validate([
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
+        ], [
+            'login.required' => 'Please enter your email or phone number.',
         ]);
 
+        $login = trim((string) $request->input('login'));
+
+        if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
+            $credentials = ['email' => Str::lower($login)];
+        } else {
+            $credentials = ['phone' => preg_replace('/\s+/', '', $login)];
+        }
+
+        $credentials['password'] = (string) $request->input('password');
         $credentials['is_active'] = true;
 
         if (!Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Invalid email or password, or your account is inactive.',
+                'login' => 'Invalid email/phone or password, or your account is inactive.',
             ]);
         }
 
         $request->session()->regenerate();
 
-        return $this->redirectByRole(Auth::user()->role);
+        return $this->redirectByRole(Auth::user()->role, true);
     }
 
-    private function redirectByRole(string $role)
+    private function redirectByRole(string $role, bool $intended = false)
     {
-        return match ($role) {
-            'admin' => redirect()->route('admin.dashboard'),
-            'pharmacy_owner' => redirect()->route('owner.dashboard'),
-            'pharmacy_staff' => redirect()->route('inventory-alerts'),
-            'customer' => redirect()->route('customer.dashboard'),
-            default => $this->logoutInvalidRole(),
+        $route = match ($role) {
+            'admin' => 'admin.dashboard',
+            'pharmacy_owner' => 'owner.dashboard',
+            'pharmacy_staff' => 'staff.dashboard',
+            'customer' => 'customer.dashboard',
+            default => null,
         };
+
+        if ($route === null) {
+            return $this->logoutInvalidRole();
+        }
+
+        return $intended
+            ? redirect()->intended(route($route))
+            : redirect()->route($route);
     }
 
     private function logoutInvalidRole()
@@ -106,7 +143,7 @@ class AuthController extends Controller
         return redirect()
             ->route('login')
             ->withErrors([
-                'email' => 'Your account role is not recognized.',
+                'login' => 'Your account role is not recognized.',
             ]);
     }
 
