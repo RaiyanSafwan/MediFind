@@ -3,8 +3,8 @@
     $mfRole = $mfUser?->role;
     $mfRoleLabels = [
         'customer' => 'Customer',
-        'pharmacy_staff' => 'Pharmacy Staff',
-        'pharmacy_owner' => 'Pharmacy Owner',
+        'pharmacy_staff' => 'MediFind Staff',
+        'pharmacy_owner' => 'Pharmacist',
         'admin' => 'Admin',
     ];
     $mfDashboard = match ($mfRole) {
@@ -32,7 +32,7 @@
             ['My dashboard', 'customer.dashboard'],
             ['Order from pharmacy stock', 'catalog'],
             ['My orders & pickups', 'pickups.mine'],
-            ['Reserve a pickup', 'customer.pickup-requests.create'],
+            ['Find medicines & request pickup', 'module1.finder'],
             ['My pickup requests', 'customer.pickup-requests.index'],
             ['Request a medicine', 'customer.availability-requests.create'],
             ['My medicine requests', 'customer.availability-requests.index'],
@@ -40,7 +40,7 @@
         ],
         'pharmacy_staff' => [
             ['Staff dashboard', 'staff.dashboard'],
-            ['Inventory alerts', 'inventory-alerts'],
+            ['Low-stock & expiry alerts, thresholds', 'inventory-alerts'],
             ['Manage inventory', 'inventory.index'],
             ['Inventory search', 'staff.inventory-search.index'],
             ['Review orders & pickups', 'pickups.staff'],
@@ -50,20 +50,27 @@
             ['Notifications', 'staff.notifications.index'],
         ],
         'pharmacy_owner' => [
-            ['Owner dashboard', 'owner.dashboard'],
-            ['My pharmacy', 'pharmacy.status'],
-            ['Manage inventory', 'inventory.index'],
-            ['Review orders & pickups', 'pickups.staff'],
-            ['Inventory alerts', 'inventory-alerts'],
+            ['Pharmacist dashboard', 'owner.dashboard'],
+            ['My pharmacy & documents', 'pharmacy.status'],
         ],
         'admin' => [
             ['Admin dashboard', 'admin.dashboard'],
             ['Pharmacy approvals', 'admin.pharmacies.index'],
+            ['Staff & assignments', 'admin.staff.index'],
             ['Stock freshness settings', 'admin.stock-freshness.edit'],
-            ['Inventory alerts', 'inventory-alerts'],
         ],
         default => [],
     };
+
+    // For MediFind staff: the assigned branch they are currently working on.
+    $mfStaffBranch = null;
+    if ($mfRole === 'pharmacy_staff') {
+        try {
+            $mfStaffBranch = app(\App\Services\StaffBranchContext::class)->selectedBranch(request());
+        } catch (\Throwable $e) {
+            $mfStaffBranch = null;
+        }
+    }
 
     $mfIsActive = function (array $links): bool {
         foreach ($links as $link) {
@@ -88,6 +95,17 @@
                     @endif
                 @else
                     Signed in as {{ $mfRoleLabels[$mfRole] ?? 'User' }}
+                    @if ($mfRole === 'pharmacy_staff')
+                        ·
+                        @if ($mfStaffBranch)
+                            Working on <b>{{ $mfStaffBranch->pharmacy_name }} · {{ $mfStaffBranch->name }}</b>
+                        @else
+                            No branch assigned
+                        @endif
+                        @if (\Illuminate\Support\Facades\Route::has('staff.dashboard'))
+                            <a class="mf-strip-link" href="{{ route('staff.dashboard') }}">Switch</a>
+                        @endif
+                    @endif
                 @endguest
             </span>
         </div>

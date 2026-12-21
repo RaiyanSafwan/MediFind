@@ -315,10 +315,10 @@
 
         <section class="hero">
             <div>
-                <div class="eyebrow">Pharmacy Staff Workspace</div>
+                <div class="eyebrow">MediFind Staff Workspace</div>
                 <h1>Staff Dashboard</h1>
                 <p>
-                    Manage customer requests and monitor your pharmacy branch.
+                    Work on the pharmacy branches assigned to you. Everything below is for the selected branch.
                 </p>
             </div>
 
@@ -329,6 +329,8 @@
                 </svg>
             </a>
         </section>
+
+        @include('staff.partials.branch-panel', ['assignedBranches' => $assignedBranches ?? collect(), 'selectedBranch' => $selectedBranch ?? null])
 
         <section class="stats">
 
@@ -343,6 +345,10 @@
             </div>
 
             <div class="stat-card">
+                <div class="stat-label">Pending pickup requests</div>
+                <div class="stat-value">{{ $pendingPickups ?? 0 }}</div>
+            </div>
+            <div class="stat-card">
                 <div class="stat-label">Listed inventory items</div>
                 <div class="stat-value">{{ $listedInventory ?? 0 }}</div>
             </div>
@@ -353,6 +359,53 @@
 
         <section class="actions-grid">
 
+            <!-- Review Orders and Pickups -->
+            <article class="action-card">
+                <div class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16l-1.5 12h-13z"/>
+                        <path d="M9 7V5a3 3 0 0 1 6 0v2"/>
+                    </svg>
+                </div>
+                <h3>Review orders & pickups</h3>
+                <p>
+                    Inspect requested medicines and stock, then decline or mark ready for final confirmation.
+                </p>
+                <a class="action-link" href="{{ route('pickups.staff') }}">
+                    Review orders
+                </a>
+            </article>
+            <!-- Manage Inventory -->
+            <article class="action-card">
+                <div class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 7l9-4 9 4-9 4-9-4z"/>
+                        <path d="M3 7v10l9 4 9-4V7"/>
+                    </svg>
+                </div>
+                <h3>Manage inventory</h3>
+                <p>
+                    Add, edit or remove medicine listings for your assigned branches.
+                </p>
+                <a class="action-link alt" href="{{ route('inventory.index') }}">
+                    Open inventory
+                </a>
+            </article>
+            <!-- Stock Thresholds -->
+            <article class="action-card">
+                <div class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>
+                    </svg>
+                </div>
+                <h3>Stock thresholds</h3>
+                <p>
+                    Set the low-stock level for each medicine at the selected branch.
+                </p>
+                <a class="action-link alt" href="{{ route('inventory-alerts') }}#thresholds">
+                    Manage thresholds
+                </a>
+            </article>
             <!-- Availability Requests -->
             <article class="action-card">
                 <div class="action-icon">

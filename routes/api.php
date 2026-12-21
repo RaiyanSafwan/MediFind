@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\PharmacyMapController;
-use App\Http\Controllers\Api\InventoryAlertController;
 
 // Health Check
 Route::get('/health', function () {
@@ -29,26 +28,6 @@ Route::get('/pharmacies/{branchId}/route', [
 ])->whereNumber('branchId')->middleware('throttle:30,1');
 
 // Feature 01: Inventory Low-Stock and Near-Expiry Alerts
-Route::prefix('inventory/alerts')->group(function () {
-
-    Route::get('/low-stock', [
-        InventoryAlertController::class,
-        'lowStock'
-    ]);
-
-    Route::get('/near-expiry', [
-        InventoryAlertController::class,
-        'nearExpiry'
-    ]);
-
-    Route::get('/thresholds', [
-        InventoryAlertController::class,
-        'thresholds'
-    ]);
-
-    Route::patch('/{inventoryId}/threshold', [
-        InventoryAlertController::class,
-        'updateThreshold'
-    ])->whereNumber('inventoryId');
-
-});
+// The alert data now lives in routes/web.php under /staff/alerts, behind
+// staff login, and is limited to the staff member's assigned branches.
+// (Before, these public routes let anyone read stock or change thresholds.)

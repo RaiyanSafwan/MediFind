@@ -24,16 +24,13 @@
         ? [
             ['🏥', 'Pharmacy approvals', 'Review new pharmacy applications and their licenses.', 'admin.pharmacies.index'],
             ['⏱️', 'Stock freshness settings', 'Choose when stock counts as confirmed for customers.', 'admin.stock-freshness.edit'],
-            ['🔔', 'Inventory alerts', 'Low stock and near-expiry medicines across branches.', 'inventory-alerts'],
+            ['👥', 'Staff & assignments', 'Create MediFind staff accounts and assign them to pharmacy branches.', 'admin.staff.index'],
             ['📒', 'Pharmacy directory', 'See every published branch as customers see it.', 'directory.index'],
             ['💊', 'Medicine availability', 'Search stock with freshness and opening filters.', 'availability.index'],
             ['📍', 'Pharmacy map', 'Check branch locations and verification status.', 'pharmacy-map'],
         ]
         : [
             ['🏪', $mfPharmacy ? 'My pharmacy' : 'Register your pharmacy', $mfPharmacy ? 'See your application status and shop details.' : 'Add your shop details and license documents.', $mfPharmacy ? 'pharmacy.status' : 'pharmacy.create'],
-            ['📦', 'Manage inventory', 'Add medicines, update prices and stock.', 'inventory.index'],
-            ['🛍️', 'Review orders & pickups', 'Accept and confirm customer pickup requests.', 'pickups.staff'],
-            ['🔔', 'Inventory alerts', 'Low stock and near-expiry medicines.', 'inventory-alerts'],
             ['📒', 'Pharmacy directory', 'See how your branch appears to customers.', 'directory.index'],
             ['📍', 'Pharmacy map', 'Check your branch location on the map.', 'pharmacy-map'],
         ];
@@ -43,13 +40,13 @@
 <div class="mf-page">
     <div class="mf-card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
         <div>
-            <span class="mf-kicker">{{ $role ?? 'Dashboard' }}</span>
+            <span class="mf-kicker">{{ $mfIsAdmin ? 'Admin' : 'Pharmacist (pharmacy owner)' }}</span>
             <h1 class="mf-h1">Welcome, {{ $mfUser?->name }}</h1>
             <p class="mf-lead" style="margin:0">
                 @if ($mfIsAdmin)
                     Manage pharmacies and platform settings from one place.
                 @else
-                    Manage your pharmacy, stock and customer pickups.
+                    Register your pharmacy, track its approval and keep its details and license documents up to date.
                 @endif
             </p>
         </div>

@@ -10,8 +10,11 @@ class StaffNotificationController extends Controller
 {
     private function staffUserIds(): array
     {
+        $branchId = app(\App\Services\StaffBranchContext::class)
+            ->requireSelectedBranchId(request());
+
         return DB::table('branch_staff')
-            ->where('branch_id', 3)
+            ->where('branch_id', $branchId)
             ->where('is_active', 1)
             ->pluck('user_id')
             ->map(fn ($id) => (int) $id)

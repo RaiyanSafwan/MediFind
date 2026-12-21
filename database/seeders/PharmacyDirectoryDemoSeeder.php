@@ -116,7 +116,8 @@ class PharmacyDirectoryDemoSeeder extends Seeder
                 ]);
             }
 
-            // 4. Demo pharmacy staff account, so the staff pages can be shown after logging in.
+            // 4. Demo MediFind staff account, assigned to several approved branches,
+            //    so the staff dashboard and branch switching can be shown.
             if (!DB::table('users')->where('email', 'staff@medifind.test')->exists()) {
                 DB::table('users')->insert([
                     'name' => 'MediFind Staff',
@@ -125,6 +126,7 @@ class PharmacyDirectoryDemoSeeder extends Seeder
                     'password' => Hash::make('password123'),
                     'role' => 'pharmacy_staff',
                     'is_active' => true,
+                    'email_verified_at' => $now,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
@@ -132,19 +134,27 @@ class PharmacyDirectoryDemoSeeder extends Seeder
 
             $staffId = DB::table('users')->where('email', 'staff@medifind.test')->value('id');
 
-            // The staff pages work with branch 3; fall back to the first active branch.
-            $branchId = DB::table('pharmacy_branches')->where('id', 3)->value('id')
-                ?? DB::table('pharmacy_branches')->where('listing_status', 'active')->orderBy('id')->value('id');
+            // Branch 3 is used in the team's existing demo data; add up to two more.
+            $branchIds = DB::table('pharmacy_branches as pb')
+                ->join('pharmacies as p', 'p.id', '=', 'pb.pharmacy_id')
+                ->where('p.status', 'approved')
+                ->where('pb.listing_status', 'active')
+                ->orderByRaw('case when pb.id = 3 then 0 else 1 end')
+                ->orderBy('pb.id')
+                ->limit(3)
+                ->pluck('pb.id');
 
-            if ($staffId && $branchId && !DB::table('branch_staff')->where('branch_id', $branchId)->where('user_id', $staffId)->exists()) {
-                DB::table('branch_staff')->insert([
-                    'branch_id' => $branchId,
-                    'user_id' => $staffId,
-                    'is_active' => true,
-                    'assigned_at' => $now,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
+            foreach ($branchIds as $branchId) {
+                if ($staffId && !DB::table('branch_staff')->where('branch_id', $branchId)->where('user_id', $staffId)->exists()) {
+                    DB::table('branch_staff')->insert([
+                        'branch_id' => $branchId,
+                        'user_id' => $staffId,
+                        'is_active' => true,
+                        'assigned_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
             }
         });
 

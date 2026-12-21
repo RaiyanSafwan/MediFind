@@ -11,8 +11,9 @@ class InventorySearchController extends Controller
 {
     private function assignedBranchId(): int
     {
-        // TEMPORARY LOCAL DEVELOPMENT ONLY
-        return 3;
+        // The branch currently selected by the signed-in MediFind staff member.
+        return app(\App\Services\StaffBranchContext::class)
+            ->requireSelectedBranchId(request());
     }
 
     private function stockSummary(int $inventoryId): array

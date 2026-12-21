@@ -204,6 +204,14 @@
                                 @endforeach
                             </ul>
                         @endif
+
+                        @if ($match['is_full_match'] && !empty($result['search_id']))
+                            @include('module1.partials.pickup-button', [
+                                'pickupSearchId' => $result['search_id'],
+                                'pickupBranchId' => $match['branch']->branch_id,
+                                'pickupLabel' => 'Request pickup from this pharmacy',
+                            ])
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -242,6 +250,19 @@
                                         <li>{{ $m['medicine_label'] }} - Req: {{ $m['requested_qty'] }}, Combined Avail: {{ $m['combined_available_qty'] }}</li>
                                     @endforeach
                                 </ul>
+                            @endif
+
+                            @if ($combo['is_full_match'] && !empty($result['search_id']))
+                                @include('module1.partials.pickup-button', [
+                                    'pickupSearchId' => $result['search_id'],
+                                    'pickupBranchId' => $combo['branch_a']->branch_id,
+                                    'pickupLabel' => 'Request pickup at ' . $combo['branch_a']->branch_name,
+                                ])
+                                @include('module1.partials.pickup-button', [
+                                    'pickupSearchId' => $result['search_id'],
+                                    'pickupBranchId' => $combo['branch_b']->branch_id,
+                                    'pickupLabel' => 'Request pickup at ' . $combo['branch_b']->branch_name,
+                                ])
                             @endif
                         </div>
                     @endforeach
