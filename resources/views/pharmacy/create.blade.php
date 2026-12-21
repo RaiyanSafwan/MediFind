@@ -105,6 +105,7 @@
                         <input type="file" id="trade_license"
                                name="trade_license" class="form-control"
                                accept=".pdf,.jpg,.jpeg,.png" required>
+                        <div class="form-text">PDF, JPG or PNG, up to 2 MB.</div>
                     </div>
 
                     <div class="col-md-6">
@@ -136,6 +137,7 @@
                         <input type="file" id="drug_license"
                                name="drug_license" class="form-control"
                                accept=".pdf,.jpg,.jpeg,.png" required>
+                        <div class="form-text">PDF, JPG or PNG, up to 2 MB.</div>
                     </div>
                 </div>
 
@@ -201,3 +203,18 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    // Warn before uploading a file the server will reject (limit: 2 MB each).
+    document.querySelectorAll('#trade_license, #drug_license').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (file && file.size > 2 * 1024 * 1024) {
+                alert(file.name + ' is larger than 2 MB. Please choose a smaller PDF, JPG or PNG file.');
+                input.value = '';
+            }
+        });
+    });
+</script>
+@endpush

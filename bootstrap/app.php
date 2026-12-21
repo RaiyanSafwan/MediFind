@@ -22,5 +22,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // A form upload bigger than PHP's post_max_size: show a clear message
+        // instead of a bare "413 Content Too Large" error.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'The uploaded files are too large. Each file must be 2 MB or smaller.',
+                ], 413);
+            }
+
+            return response()->view('errors.upload-too-large', [
+                'back' => $request->headers->get('referer') ?: url('/'),
+            ], 413);
+        });
     })->create();

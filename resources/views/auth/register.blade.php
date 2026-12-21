@@ -19,11 +19,11 @@
     <div class="mf-auth-card">
         <div class="mf-auth-tabs" role="tablist">
             <a href="{{ route('customer.register') }}">I am a customer</a>
-            <a class="is-active" href="{{ route('register') }}">I own a pharmacy</a>
+            <a class="is-active" href="{{ route('register') }}">I am a pharmacist / pharmacy owner</a>
         </div>
 
-        <h1 class="mf-h1">Create shop account</h1>
-        <p class="mf-lead">Step 1: pharmacy owner information</p>
+        <h1 class="mf-h1">Create pharmacist account</h1>
+        <p class="mf-lead">Step 1: your details as the pharmacist / pharmacy owner</p>
 
         <form method="POST" action="{{ route('register.store') }}">
             @include('auth.fields')

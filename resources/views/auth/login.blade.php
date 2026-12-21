@@ -61,7 +61,12 @@
             <button type="submit" class="mf-button mf-block">Log in</button>
         </form>
 
-        <p class="mf-muted" style="text-align:center;margin:20px 0 0">
+        <div class="mf-alert mf-alert-info" style="margin:20px 0 0;font-size:13.5px">
+            <b>MediFind staff:</b> log in with the account a MediFind admin created for you.
+            You will be taken to the staff dashboard for your assigned pharmacies.
+        </div>
+
+        <p class="mf-muted" style="text-align:center;margin:16px 0 0">
             New to MediFind?
             <a class="mf-link-text" href="{{ route('customer.register') }}">Create a customer account</a>
             or <a class="mf-link-text" href="{{ route('register') }}">register your pharmacy</a>.

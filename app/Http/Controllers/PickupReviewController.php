@@ -13,6 +13,12 @@ class PickupReviewController extends Controller
     {
         $user = $request->user();
 
+        if ($user && $user->role === 'pharmacy_staff' && !$user->pickupPharmacies()->exists()) {
+            return redirect()
+                ->route('staff.dashboard')
+                ->with('status', 'You are not assigned to an approved pharmacy branch yet, so there are no orders to review. Ask a MediFind admin to assign you.');
+        }
+
         abort_unless(
             $user && $user->pickupPharmacies()->exists(),
             403

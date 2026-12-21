@@ -100,6 +100,15 @@ class PharmacyController extends Controller
                 'date_format:H:i',
                 'required_with:opening_time',
             ],
+        ], [
+            // Shown when PHP rejects the file before Laravel sees it
+            // (for example, larger than upload_max_filesize on the server).
+            'trade_license.uploaded' => 'The trade license could not be uploaded. Please choose a PDF, JPG or PNG file of 2 MB or less and try again.',
+            'drug_license.uploaded' => 'The drug license could not be uploaded. Please choose a PDF, JPG or PNG file of 2 MB or less and try again.',
+            'trade_license.max' => 'The trade license must be 2 MB or smaller.',
+            'drug_license.max' => 'The drug license must be 2 MB or smaller.',
+            'trade_license.mimes' => 'The trade license must be a PDF, JPG or PNG file.',
+            'drug_license.mimes' => 'The drug license must be a PDF, JPG or PNG file.',
         ]);
 
         // Store file paths in the database, not uploaded file objects.
@@ -115,7 +124,9 @@ class PharmacyController extends Controller
                 );
 
                 if ($path === false) {
-                    throw new \RuntimeException('License upload failed.');
+                    throw ValidationException::withMessages([
+                        $field => 'The ' . str_replace('_', ' ', $field) . ' could not be saved on the server. Please try again.',
+                    ]);
                 }
 
                 $paths[] = $path;

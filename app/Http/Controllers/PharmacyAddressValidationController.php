@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Models\Pharmacy;
 use App\Models\PharmacyBranch;
 use App\Services\BranchLocationService;
 use App\Services\GeocodingService;
+use App\Services\StaffBranchContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PharmacyAddressValidationController extends Controller
 {
@@ -19,10 +17,6 @@ class PharmacyAddressValidationController extends Controller
     {
         $user = $request->user();
 
-        if (!$user && app()->environment('local')) {
-            $user = User::on('module2')->find(4);
-        }
-
         abort_unless(
             $user &&
             $user->role === 'pharmacy_staff' &&
@@ -31,13 +25,10 @@ class PharmacyAddressValidationController extends Controller
             'Active pharmacy staff access is required.'
         );
 
-        $assignedBranchIds = DB::connection('module2')
-            ->table('branch_staff')
-            ->where('user_id', $user->id)
-            ->where('is_active', true)
-            ->pluck('branch_id');
+        // Only the branches assigned to this MediFind staff member.
+        $assignedBranchIds = app(StaffBranchContext::class)->assignedBranchIds($user);
 
-        $branches = PharmacyBranch::on('module2')
+        $branches = PharmacyBranch::query()
             ->whereIn('id', $assignedBranchIds)
             ->orderBy('name')
             ->get([
@@ -51,13 +42,7 @@ class PharmacyAddressValidationController extends Controller
                 'location_verified_at',
             ]);
 
-        // Load pharmacy details from the same Module 2 database.
-        foreach ($branches as $branch) {
-            $branch->setRelation(
-                'pharmacy',
-                Pharmacy::on('module2')->find($branch->pharmacy_id)
-            );
-        }
+        $branches->load('pharmacy');
 
         return view(
             'pharmacy-staff.address-validation',
@@ -185,17 +170,13 @@ class PharmacyAddressValidationController extends Controller
     }
 
     /**
-     * Verify staff assignment and retrieve the branch from Module 2 DB.
+     * Verify the staff assignment and retrieve the branch.
      */
     private function assignedBranch(
         Request $request,
         int $branchId
     ): PharmacyBranch {
         $user = $request->user();
-
-        if (!$user && app()->environment('local')) {
-            $user = User::on('module2')->find(4);
-        }
 
         abort_unless(
             $user &&
@@ -205,12 +186,7 @@ class PharmacyAddressValidationController extends Controller
             'Active pharmacy staff access is required.'
         );
 
-        $isAssigned = DB::connection('module2')
-            ->table('branch_staff')
-            ->where('user_id', $user->id)
-            ->where('branch_id', $branchId)
-            ->where('is_active', true)
-            ->exists();
+        $isAssigned = app(StaffBranchContext::class)->isAssigned($user, $branchId);
 
         abort_unless(
             $isAssigned,
@@ -218,6 +194,6 @@ class PharmacyAddressValidationController extends Controller
             'You are not assigned to this pharmacy branch.'
         );
 
-        return PharmacyBranch::on('module2')->findOrFail($branchId);
+        return PharmacyBranch::query()->findOrFail($branchId);
     }
 }

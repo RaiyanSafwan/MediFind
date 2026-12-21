@@ -19,7 +19,7 @@
     <div class="mf-auth-card">
         <div class="mf-auth-tabs" role="tablist">
             <a class="is-active" href="{{ route('customer.register') }}">I am a customer</a>
-            <a href="{{ route('register') }}">I own a pharmacy</a>
+            <a href="{{ route('register') }}">I am a pharmacist / pharmacy owner</a>
         </div>
 
         <h1 class="mf-h1">Create your account</h1>

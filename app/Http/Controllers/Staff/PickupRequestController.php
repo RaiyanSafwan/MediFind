@@ -11,12 +11,20 @@ use Illuminate\Http\RedirectResponse;
 
 class PickupRequestController extends Controller
 {
+    private function context(): \App\Services\StaffBranchContext
+    {
+        return app(\App\Services\StaffBranchContext::class);
+    }
+
     private function findAssignedRequest(int $id)
     {
+        $assignedBranchIds = $this->context()->assignedBranchIds(request()->user());
+
         $pickupRequest = DB::table('pickup_requests as pr')
             ->join('users as customer', 'customer.id', '=', 'pr.customer_id')
             ->join('pharmacy_branches as branch', 'branch.id', '=', 'pr.branch_id')
             ->where('pr.id', $id)
+            ->whereIn('pr.branch_id', $assignedBranchIds)
             ->select(
                 'pr.*',
                 'customer.name as customer_name',
@@ -34,9 +42,13 @@ class PickupRequestController extends Controller
 
     public function index(): View
     {
+        // Requests for the branch the staff member has selected.
+        $branchId = $this->context()->requireSelectedBranchId(request());
+
         $requests = DB::table('pickup_requests as pr')
             ->join('users as customer', 'customer.id', '=', 'pr.customer_id')
             ->join('pharmacy_branches as branch', 'branch.id', '=', 'pr.branch_id')
+            ->where('pr.branch_id', $branchId)
             ->select(
                 'pr.*',
                 'customer.name as customer_name',
@@ -55,6 +67,7 @@ class PickupRequestController extends Controller
             ->paginate(15);
 
         $statusCounts = DB::table('pickup_requests')
+            ->where('branch_id', $branchId)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -117,6 +130,12 @@ class PickupRequestController extends Controller
                 ->first();
 
             abort_unless($pickup, 404);
+
+            abort_unless(
+                $this->context()->isAssigned(request()->user(), (int) $pickup->branch_id),
+                403,
+                'You are not assigned to this pharmacy branch.'
+            );
 
             $allowedTransitions = [
                 'pending' => ['confirmed', 'declined'],

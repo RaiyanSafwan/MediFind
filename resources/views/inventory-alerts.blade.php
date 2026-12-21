@@ -442,6 +442,8 @@
             </button>
         </header>
 
+        @include('staff.partials.branch-panel', ['assignedBranches' => $assignedBranches ?? collect(), 'selectedBranch' => $selectedBranch ?? null])
+
         <section class="mf-summary-grid" aria-label="Alert summary">
             <article class="mf-summary-card">
                 <div class="mf-summary-icon low" aria-hidden="true">
@@ -691,10 +693,10 @@
 
             try {
                 const [lowResponse, expiryResponse] = await Promise.all([
-                    fetch('/api/inventory/alerts/low-stock', {
+                    fetch(@json(route('staff.alerts.low-stock')), {
                         headers: { 'Accept': 'application/json' }
                     }),
-                    fetch('/api/inventory/alerts/near-expiry?days=30', {
+                    fetch(@json(route('staff.alerts.near-expiry')) + '?days=30', {
                         headers: { 'Accept': 'application/json' }
                     })
                 ]);
@@ -801,7 +803,7 @@
             showThresholdMessage('Fetching current thresholds...');
 
             try {
-                const response = await fetch('/api/inventory/alerts/thresholds', {
+                const response = await fetch(@json(route('staff.alerts.thresholds')), {
                     headers: { 'Accept': 'application/json' }
                 });
 
@@ -868,12 +870,13 @@
 
             try {
                 const response = await fetch(
-                    `/api/inventory/alerts/${encodeURIComponent(item.inventory_id)}/threshold`,
+                    `${@json(url('/staff/alerts'))}/${encodeURIComponent(item.inventory_id)}/threshold`,
                     {
                         method: 'PATCH',
                         headers: {
                             'Accept': 'application/json',
-                            'Content-Type': 'application/json'
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token())
                         },
                         body: JSON.stringify({
                             low_stock_threshold: newThreshold
@@ -911,6 +914,10 @@
                 saveThresholdButton.disabled = false;
             }
         });
+
+        if (window.location.hash === '#thresholds') {
+            window.addEventListener('load', () => document.getElementById('manageThresholds').click());
+        }
 
         document.getElementById('manageThresholds').addEventListener('click', () => {
             modal.classList.add('open');

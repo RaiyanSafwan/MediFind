@@ -68,18 +68,19 @@ Route::middleware('guest')->group(function () {
         ->name('password.update');
 });
 
+// The emailed link is signed, so it also works when opened on another device.
+Route::get('/email/verify/{id}/{hash}', [
+    EmailVerificationController::class,
+    'verify'
+])->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
 Route::middleware('auth')->group(function () {
 
     Route::get('/email/verify', [
         EmailVerificationController::class,
         'notice'
     ])->name('verification.notice');
-
-    Route::get('/email/verify/{id}/{hash}', [
-        EmailVerificationController::class,
-        'verify'
-    ])->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
 
     Route::post('/email/verification-notification', [
         EmailVerificationController::class,
@@ -146,18 +147,19 @@ Route::get('/medicines/availability', [
 Route::get('/staff/address-validation', [
     PharmacyAddressValidationController::class,
     'index',
-])->name('staff.address-validation');
+])->middleware(['auth', 'role:pharmacy_staff'])
+    ->name('staff.address-validation');
 
 Route::post('/staff/address-validation/lookup', [
     PharmacyAddressValidationController::class,
     'lookup',
-])->middleware('throttle:6,1')
+])->middleware(['auth', 'role:pharmacy_staff', 'throttle:6,1'])
     ->name('staff.address-validation.lookup');
 
 Route::post('/staff/address-validation/save', [
     PharmacyAddressValidationController::class,
     'save',
-])->middleware('throttle:20,1')
+])->middleware(['auth', 'role:pharmacy_staff', 'throttle:20,1'])
     ->name('staff.address-validation.save');
 
 /*
@@ -166,10 +168,47 @@ Route::post('/staff/address-validation/save', [
 |--------------------------------------------------------------------------
 */
 
-Route::get('/inventory-alerts', function () {
-    return view('inventory-alerts');
-})->middleware(['auth', 'role:pharmacy_staff,pharmacy_owner,admin'])
+Route::get('/inventory-alerts', function (\Illuminate\Http\Request $request, \App\Services\StaffBranchContext $context) {
+    return view('inventory-alerts', [
+        'assignedBranches' => $context->assignedBranches($request->user()),
+        'selectedBranch' => $context->selectedBranch($request),
+    ]);
+})->middleware(['auth', 'role:pharmacy_staff'])
     ->name('inventory-alerts');
+
+// Alert data for the staff member's selected branch (session-authenticated).
+Route::middleware(['auth', 'role:pharmacy_staff'])
+    ->prefix('staff/alerts')
+    ->group(function () {
+
+        Route::get('/low-stock', [
+            \App\Http\Controllers\Staff\InventoryAlertDataController::class,
+            'lowStock'
+        ])->name('staff.alerts.low-stock');
+
+        Route::get('/near-expiry', [
+            \App\Http\Controllers\Staff\InventoryAlertDataController::class,
+            'nearExpiry'
+        ])->name('staff.alerts.near-expiry');
+
+        Route::get('/thresholds', [
+            \App\Http\Controllers\Staff\InventoryAlertDataController::class,
+            'thresholds'
+        ])->name('staff.alerts.thresholds');
+
+        Route::patch('/{inventoryId}/threshold', [
+            \App\Http\Controllers\Staff\InventoryAlertDataController::class,
+            'updateThreshold'
+        ])->whereNumber('inventoryId')
+            ->name('staff.alerts.threshold');
+    });
+
+// Switch the assigned pharmacy branch a staff member is working on.
+Route::post('/staff/branch', [
+    \App\Http\Controllers\Staff\StaffDashboardController::class,
+    'selectBranch'
+])->middleware(['auth', 'role:pharmacy_staff'])
+    ->name('staff.branch.select');
 
 /*
 |--------------------------------------------------------------------------
@@ -237,7 +276,7 @@ Route::middleware(['auth', 'verified.account', 'role:customer'])->group(function
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:pharmacy_staff,pharmacy_owner'])->group(function () {
+Route::middleware(['auth', 'role:pharmacy_staff'])->group(function () {
 
     Route::get('/staff/dashboard', [
         \App\Http\Controllers\Staff\StaffDashboardController::class,
@@ -445,7 +484,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::middleware([
     'auth',
-    'role:pharmacy_owner,pharmacy_staff'
+    'role:pharmacy_staff'
 ])->group(function () {
 
     Route::get('/staff/medicine-inventory', [
@@ -480,7 +519,7 @@ Route::middleware([
 
 Route::middleware([
     'auth',
-    'role:pharmacy_owner,pharmacy_staff'
+    'role:pharmacy_staff'
 ])->group(function () {
 
     Route::get('/staff/inventory-pickups', [
@@ -530,3 +569,36 @@ Route::middleware(['auth', 'verified.account', 'role:customer'])->group(function
         'consent'
     ])->name('pickups.consent');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Admin: MediFind Staff Accounts and Branch Assignments
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/staff')
+    ->group(function () {
+
+        Route::get('/', [
+            \App\Http\Controllers\Admin\StaffAccountController::class,
+            'index'
+        ])->name('admin.staff.index');
+
+        Route::post('/', [
+            \App\Http\Controllers\Admin\StaffAccountController::class,
+            'store'
+        ])->name('admin.staff.store');
+
+        Route::put('/{user}/branches', [
+            \App\Http\Controllers\Admin\StaffAccountController::class,
+            'assign'
+        ])->whereNumber('user')
+            ->name('admin.staff.assign');
+
+        Route::patch('/{user}/status', [
+            \App\Http\Controllers\Admin\StaffAccountController::class,
+            'toggle'
+        ])->whereNumber('user')
+            ->name('admin.staff.toggle');
+    });
