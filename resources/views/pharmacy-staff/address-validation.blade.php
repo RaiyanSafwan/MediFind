@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Branch Address Validation | MediFind</title>
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 
     <style>
         * { box-sizing: border-box; }
@@ -399,7 +399,7 @@
             <h1>Branch Address Validation</h1>
             <p>Verify your pharmacy location and confirm its exact map coordinates.</p>
         </div>
-        <div class="secure-tag">â— Location Verification</div>
+        <div class="secure-tag">● Location Verification</div>
     </section>
 
     @if($branches->isEmpty())
@@ -427,7 +427,7 @@
                                 data-lat="{{ $branch->latitude }}"
                                 data-lng="{{ $branch->longitude }}"
                             >
-                                {{ $branch->name }} â€” {{ $branch->pharmacy->name ?? 'Pharmacy' }}
+                                {{ $branch->name }} — {{ $branch->pharmacy->name ?? 'Pharmacy' }}
                             </option>
                         @endforeach
                     </select>
@@ -443,7 +443,7 @@
 
                 <div class="field">
                     <label>ADDRESS GEOCODING</label>
-                    <button type="button" class="primary" id="lookupButton">âŒ• &nbsp; Find Address Coordinates</button>
+                    <button type="button" class="primary" id="lookupButton">⌕ &nbsp; Find Address Coordinates</button>
                     <p class="tip">The system searches the registered address using Nominatim. Results are suggestions only and must be reviewed before saving.</p>
                 </div>
 
@@ -470,7 +470,7 @@
                 <div id="map"></div>
 
                 <div class="map-help">
-                    <span>ðŸ“</span>
+                    <span>📍</span>
                     <span>Drag the marker, click anywhere on the map, or enter coordinates below. Review the selected position before saving.</span>
                 </div>
 
@@ -505,10 +505,10 @@
 </main>
 
 <footer class="footer">
-    MediFind Â· Map data Â© OpenStreetMap contributors
+    MediFind · Map data © OpenStreetMap contributors
 </footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
 
 @if(!$branches->isEmpty())
 <script>
@@ -571,8 +571,8 @@
     }).setView([23.8103, 90.4125], 12);
 
     const pharmacyMarkerIcon = L.icon({
-        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-        shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+        iconUrl: "{{ asset('vendor/leaflet/images/marker-icon.png') }}",
+        shadowUrl: "{{ asset('vendor/leaflet/images/marker-shadow.png') }}",
         iconSize: [25, 41],
         iconAnchor: [12, 41],
         popupAnchor: [1, -34],
@@ -776,7 +776,7 @@
 
         } finally {
             lookupButton.disabled = false;
-            lookupButton.textContent = 'âŒ•  Find Address Coordinates';
+            lookupButton.textContent = '⌕  Find Address Coordinates';
         }
     });
 
@@ -902,4 +902,3 @@
 @include('partials.site-footer')
 </body>
 </html>
-
