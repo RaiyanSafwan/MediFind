@@ -205,16 +205,60 @@
 @endsection
 
 @push('scripts')
+@php
+    // Upload limits of this server's PHP, so the form can warn before sending.
+    $mfToBytes = function ($value) {
+        $value = trim((string) $value);
+        $number = (float) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => (int) ($number * 1024 * 1024 * 1024),
+            'm' => (int) ($number * 1024 * 1024),
+            'k' => (int) ($number * 1024),
+            default => (int) $number,
+        };
+    };
+    $mfFileLimit = min(2 * 1024 * 1024, $mfToBytes(ini_get('upload_max_filesize')) ?: PHP_INT_MAX);
+    $mfPostLimit = $mfToBytes(ini_get('post_max_size'));
+@endphp
 <script>
-    // Warn before uploading a file the server will reject (limit: 2 MB each).
-    document.querySelectorAll('#trade_license, #drug_license').forEach(function (input) {
-        input.addEventListener('change', function () {
-            var file = input.files && input.files[0];
-            if (file && file.size > 2 * 1024 * 1024) {
-                alert(file.name + ' is larger than 2 MB. Please choose a smaller PDF, JPG or PNG file.');
-                input.value = '';
-            }
+    (function () {
+        var fileLimit = {{ (int) $mfFileLimit }};
+        var postLimit = {{ (int) $mfPostLimit }};
+        var inputs = document.querySelectorAll('#trade_license, #drug_license');
+        var mb = function (bytes) { return (bytes / 1024 / 1024).toFixed(1) + ' MB'; };
+
+        inputs.forEach(function (input) {
+            input.addEventListener('change', function () {
+                var file = input.files && input.files[0];
+
+                if (file && file.size > fileLimit) {
+                    alert(file.name + ' is ' + mb(file.size) + '. Each license file must be ' + mb(fileLimit) + ' or smaller.');
+                    input.value = '';
+                }
+            });
         });
-    });
+
+        var form = inputs.length ? inputs[0].form : null;
+
+        if (form && postLimit > 0) {
+            form.addEventListener('submit', function (event) {
+                var total = 0;
+
+                inputs.forEach(function (input) {
+                    if (input.files && input.files[0]) {
+                        total += input.files[0].size;
+                    }
+                });
+
+                // Leave room for the other form fields.
+                if (total > postLimit - 64 * 1024) {
+                    event.preventDefault();
+                    alert('Both files together are ' + mb(total) + ', but this server accepts at most ' + mb(postLimit) +
+                        ' per form. Please use smaller files, or ask the site admin to raise post_max_size.');
+                }
+            });
+        }
+    })();
 </script>
 @endpush
