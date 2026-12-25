@@ -7,7 +7,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Branch Address Validation | MediFind</title>
 
-    <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+    {{-- Leaflet from the same CDN as the pharmacy map page (the local copy was never in the repository). --}}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
         * { box-sizing: border-box; }
@@ -508,7 +509,7 @@
     MediFind · Map data © OpenStreetMap contributors
 </footer>
 
-<script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 @if(!$branches->isEmpty())
 <script>
@@ -565,29 +566,51 @@
         updateSaveState();
     }
 
-    const map = L.map('map', {
-        zoomControl: true,
-        scrollWheelZoom: true
-    }).setView([23.8103, 90.4125], 12);
+    // If the map library cannot load (for example, no internet), the page still
+    // works: coordinates can be typed in, reviewed and saved without the map.
+    const leafletReady = typeof window.L !== 'undefined';
+    const noop = function () { return this; };
+    const mapStub = { setView: noop, removeLayer: noop, on: noop, invalidateSize: noop, getZoom: () => 12 };
 
-    const pharmacyMarkerIcon = L.icon({
-        iconUrl: "{{ asset('vendor/leaflet/images/marker-icon.png') }}",
-        shadowUrl: "{{ asset('vendor/leaflet/images/marker-shadow.png') }}",
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
+    const map = leafletReady
+        ? L.map('map', {
+            zoomControl: true,
+            scrollWheelZoom: true
+        }).setView([23.8103, 90.4125], 12)
+        : mapStub;
 
-    const tileLayer = L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
-        }
-    ).addTo(map);
+    const pharmacyMarkerIcon = leafletReady
+        ? L.icon({
+            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+            iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        })
+        : null;
+
+    const tileLayer = leafletReady
+        ? L.tileLayer(
+            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
+            }
+        ).addTo(map)
+        : { on: noop };
+
+    if (!leafletReady) {
+        document.getElementById('map').innerHTML =
+            '<p style="padding:16px;color:#7a5b00">The map could not load. You can still enter latitude and longitude below and save them.</p>';
+    }
 
     function updateMarker(lat, lng) {
+        if (!leafletReady) {
+            return;
+        }
+
         const position = [lat, lng];
 
         if (!marker) {

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Pharmacy;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -66,15 +68,17 @@ class PharmacyController extends Controller
             'trade_license' => [
                 'required',
                 'file',
-                'mimes:pdf,jpg,jpeg,png',
                 'max:2048',
+                'extensions:pdf,jpg,jpeg,png',
+                $this->licenseFileRule(),
             ],
 
             'drug_license' => [
                 'required',
                 'file',
-                'mimes:pdf,jpg,jpeg,png',
                 'max:2048',
+                'extensions:pdf,jpg,jpeg,png',
+                $this->licenseFileRule(),
             ],
 
             'pharmacist_name' => [
@@ -107,8 +111,8 @@ class PharmacyController extends Controller
             'drug_license.uploaded' => 'The drug license could not be uploaded. Please choose a PDF, JPG or PNG file of 2 MB or less and try again.',
             'trade_license.max' => 'The trade license must be 2 MB or smaller.',
             'drug_license.max' => 'The drug license must be 2 MB or smaller.',
-            'trade_license.mimes' => 'The trade license must be a PDF, JPG or PNG file.',
-            'drug_license.mimes' => 'The drug license must be a PDF, JPG or PNG file.',
+            'trade_license.extensions' => 'The trade license must be a PDF, JPG or PNG file.',
+            'drug_license.extensions' => 'The drug license must be a PDF, JPG or PNG file.',
         ]);
 
         // Store file paths in the database, not uploaded file objects.
@@ -118,8 +122,14 @@ class PharmacyController extends Controller
 
         try {
             foreach (['trade_license', 'drug_license'] as $field) {
-                $path = $request->file($field)->store(
+                $file = $request->file($field);
+                $extension = strtolower($file->getClientOriginalExtension());
+
+                // Random file name with the checked extension. This does not
+                // depend on the server guessing the file type.
+                $path = $file->storeAs(
                     'pharmacy-licenses/'.$request->user()->id,
+                    Str::random(40).'.'.($extension === 'jpeg' ? 'jpg' : $extension),
                     'local'
                 );
 
@@ -214,6 +224,58 @@ class PharmacyController extends Controller
             404
         );
 
-        return Storage::disk('local')->download($path);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        $contentType = [
+            'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+        ][$extension] ?? 'application/octet-stream';
+
+        return Storage::disk('local')->download(
+            $path,
+            $type.'-license-'.$pharmacy->id.($extension ? '.'.$extension : ''),
+            ['Content-Type' => $contentType]
+        );
+    }
+
+    /**
+     * Checks that an uploaded license really is a PDF, JPG or PNG by reading
+     * the first bytes of the file, instead of relying on the server's
+     * file-type guessing (which can wrongly reject valid PDFs).
+     */
+    private function licenseFileRule(): \Closure
+    {
+        return function (string $attribute, $value, \Closure $fail) {
+            if (!$value instanceof UploadedFile || !$value->isValid()) {
+                return;
+            }
+
+            $label = str_replace('_', ' ', $attribute);
+            $handle = @fopen($value->getRealPath(), 'rb');
+
+            if ($handle === false) {
+                $fail("The {$label} could not be read. Please try again.");
+
+                return;
+            }
+
+            $head = (string) fread($handle, 1024);
+            fclose($handle);
+
+            $extension = strtolower($value->getClientOriginalExtension());
+
+            $matches = match ($extension) {
+                'pdf' => str_contains($head, '%PDF-'),
+                'jpg', 'jpeg' => str_starts_with($head, "\xFF\xD8\xFF"),
+                'png' => str_starts_with($head, "\x89PNG\r\n\x1A\n"),
+                default => false,
+            };
+
+            if (!$matches) {
+                $fail("The {$label} does not look like a valid PDF, JPG or PNG file.");
+            }
+        };
     }
 }
